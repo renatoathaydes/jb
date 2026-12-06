@@ -1,11 +1,11 @@
 {{ include /processed/fragments/_header.html }}\
-{{ define name "Implementation Details" }}
-{{ define path basePath + "/pages/impl.html" }}
+{{ define name "Using Tasks" }}
+{{ define path basePath + "/pages/jb-tasks.html" }}
 {{ define order 1 }}
 {{ component /processed/fragments/_main.html }}
 <div class="space-up"></div>
 
-# jb implementation details
+# Using Tasks
 
 ## Overview
 
