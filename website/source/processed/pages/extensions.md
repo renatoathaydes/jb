@@ -1,8 +1,8 @@
+{{ define name "Extensions" }}
 {{ include /processed/fragments/_header.html }}\
-{{ define name "Extending jb" }}
 {{ define path basePath + "/pages/extensions.html" }}
 {{ define order 20 }}
-# Extending jb
+# {{ eval name }}
 
 A `jb` extension is a Java project that depends on the `com.athaydes.jbuild:jbuild-api` dependency and provides tasks and
 configuration to `jb`.

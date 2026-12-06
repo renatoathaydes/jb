@@ -1,11 +1,11 @@
+{{ define name "Configuration" }}
 {{ include /processed/fragments/_header.html }}\
-{{ define name "Configuring jb" }}
 {{ define path basePath + "/pages/config.html" }}
 {{ define order 10 }}
 {{ component /processed/fragments/_main.html }}
 <div class="space-up"></div>
 
-# Configuring jb
+# {{ eval name }}
 
 ## Table of Contents
 

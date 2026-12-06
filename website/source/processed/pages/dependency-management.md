@@ -1,10 +1,10 @@
-{{ include /processed/fragments/_header.html }}\
 {{ define name "Dependency Management" }}
+{{ include /processed/fragments/_header.html }}\
 {{ define path basePath + "/pages/dependency-management.html" }}
 {{ define order 30 }}
 {{ component /processed/fragments/_main.html }}
 <div class="space-up"></div>
-# Dependency Management
+# {{ eval name }}
 
 Dependency management is very simple in `jb`. This page explains how to manage dependencies in a `jb` project.
 

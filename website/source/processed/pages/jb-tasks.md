@@ -1,11 +1,11 @@
+{{ define name "Tasks" }}
 {{ include /processed/fragments/_header.html }}\
-{{ define name "Using Tasks" }}
 {{ define path basePath + "/pages/jb-tasks.html" }}
 {{ define order 1 }}
 {{ component /processed/fragments/_main.html }}
 <div class="space-up"></div>
 
-# Using Tasks
+# {{eval name}}
 
 ## Overview
 
@@ -13,12 +13,83 @@
 with built-in tasks designed to build Java-based projects. It also has an extension mechanism that allows
 users to write their own tasks in Java or other JVM languages.
 
-This page explains in detail what each built-in task does, how they do it.
+Every task has a _phase_. Phases are ordered as follows:
 
-> The information provided in this page is not necessary for daily usage of jb.
-> It is provided to help debugging issues and help jb contributors and advanced users understand how everything works.
+1. Setup
+2. Deps
+3. Build
+4. Evaluate
+5. Publish
 
-## jb Tasks
+Tasks within a phase can run in parallel, but phases run serially.
+
+> Check the [Dartle Tasks](https://renatoathaydes.github.io/dartle-website/tasks.html)
+> documentation for more details about how tasks work in general.
+
+This page explains in detail what each built-in task does, how they do it. But first, a quick introduction
+to the tasks you're likely to use on a day-to-day basis.
+
+## Day-to-day tasks
+
+The [`compile`](#compile) task is the **default** task, so to compile a `jb` project, you can simply run `jb`:
+
+```shell
+$ jb         # compile the project
+```
+
+Or, more explicitly:
+
+```shell
+$ jb compile
+```
+
+You can easily check the project dependencies with the [`dependencies`](#dependencies) task:
+
+```shell
+$ jb dependencies      # shows the project's dependency graph
+```
+
+Notice that `jb` allows typing in only enough characters for the task name to become unambiguous, so
+to run the `dependencies` task, just typing the first few characters is enough:
+
+```shell
+$ jb dep     # jb knows `dep` could only match `dependencies` so it runs that
+```
+
+> See [Dependency Management]({{eval basePath + "/pages/dependency-management.md"}}) for more information about
+> visualizing and managing a project's dependencies.
+
+To see the fully resolved `jb` configuration, use [`showJbConfiguration`](#showJbConfiguration):
+
+```shell
+$ jb show
+```
+
+If a project contains tests, you can run them with the [`test`](#test) task:
+
+```shell
+$ jb test      # run project tests
+```
+
+Because tests projects are, by convention, placed in a `tests` directory, you normally run tests as follows:
+
+```shell
+$ jb -p tests test
+```
+
+> The `-p` option just sets the project directory, so you don't need to change into a specific project's root directory to run its tasks.
+
+For more help:
+
+```shell
+$ jb --help       # shows usage
+
+$ jb -s           # or --show-tasks
+
+$ jb -l debug -s  # also enable debug logging (which shows task descriptions)
+```
+
+## All Tasks
 
 _Setup Phase_:
 

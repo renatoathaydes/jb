@@ -1,8 +1,8 @@
+{{ define name "Publishing" }}
 {{ include /processed/fragments/_header.html }}\
-{{ define name "Publishing jb artifacts" }}
 {{ define path basePath + "/pages/publish.html" }}
 {{ define order 35 }}
-# Publishing jb artifacts
+# {{ eval name }}
 
 Once you've written an artifact, you can publish it to a custom location, or to Maven Central.
 

@@ -2,12 +2,20 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>{{ eval title }}</title>
+    <title>{{ eval name }}</title>
     <meta name="description" content="Jb Documentation">
     <meta name="author" content="Renato Athaydes">
     <link rel="icon" type="image/icon" href="{{eval basePath}}/jb-22-12-2024.ico">
     <link rel="stylesheet" href="{{eval basePath}}/styles/style.css">
 </head>
-<body><nav><div class="center" style="display: flex; justify-content: space-around;">
-      <a href="{{ eval basePath}}/index.html">jb Documentation</a>
-</div></nav>
+<body>
+<nav class="site-nav">
+    <div class="site-nav-inner">
+        <a class="site-nav-brand" href="{{ eval basePath}}/index.html">jb Documentation</a>
+        <ul class="site-nav-links">
+            {{ for item (sortBy order) "/processed/pages" }}
+            <li><a href="{{ eval item.path }}" class="{{if item.name == name}}selected-nav{{end}}">{{ eval item.name }}</a></li>
+            {{ end }}
+        </ul>
+    </div>
+</nav>

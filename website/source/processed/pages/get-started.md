@@ -1,11 +1,11 @@
-{{ include /processed/fragments/_header.html }}\
 {{ define name "Getting Started" }}
+{{ include /processed/fragments/_header.html }}\
 {{ define path basePath + "/pages/get-started.html" }}
 {{ define order 0 }}
 {{ component /processed/fragments/_main.html }}
 <div class="space-up"></div>
 
-## Getting Started
+# {{ eval name }}
 
 To get started with `jb`, download the correct binary for your platform from [GitHub Releases](https://github.com/renatoathaydes/jb/releasesx).
 

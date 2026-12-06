@@ -1,4 +1,4 @@
-{{ define title "Jb Docs" }}\
+{{ define name "Jb Docs" }}\
 {{ include /processed/fragments/_header.html }}\
 
 <img src="jb-logo.png" alt="jb Logo" class="center" style="width: 20em"></img>
