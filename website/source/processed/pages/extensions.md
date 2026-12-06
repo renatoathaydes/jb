@@ -7,6 +7,8 @@
 A `jb` extension is a Java project that depends on the `com.athaydes.jbuild:jbuild-api` dependency and provides tasks and
 configuration to `jb`.
 
+> See the `jbuild-api` Javadocs for details about the Java API: [javadoc.io/doc/com.athaydes.jbuild/jbuild-api/](https://javadoc.io/doc/com.athaydes.jbuild/jbuild-api/latest/index.html).
+
 Extensions can be either local `jb` projects or dependencies downloaded from a Maven repository.
 
 ## Creating a jb extension
