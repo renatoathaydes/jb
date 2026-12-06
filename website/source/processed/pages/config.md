@@ -133,12 +133,12 @@ Properties can be used anywhere in a config file using double-curly-braces to re
 Example:
 
 ```yaml
-javac-args: [ "--release={{versions.java}}" ]
+javac-args: [ "--release=\{{versions.java}}" ]
 
 dependencies:
-  "org.junit.jupiter:junit-jupiter-api:{{versions.junit}}":
-  "org.junit.jupiter:junit-jupiter-params:{{versions.junit}}":
-  "org.assertj:assertj-core:{{versions.assertj}}":
+  "org.junit.jupiter:junit-jupiter-api:\{{versions.junit}}":
+  "org.junit.jupiter:junit-jupiter-params:\{{versions.junit}}":
+  "org.assertj:assertj-core:\{{versions.assertj}}":
 ```
 
 <div id="imports"></div>
