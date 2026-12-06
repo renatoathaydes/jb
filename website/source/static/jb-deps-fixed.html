@@ -4,8 +4,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
   <head>
     <meta charset="utf-8"/>
-    <title>*eshell*</title>
-<meta name="generator" content="emacs 29.3; htmlfontify" />
+    <title>jb dep</title>
 <style type="text/css"><!-- 
 @font-face {
   font-family: 'Menlo';
@@ -125,20 +124,16 @@ span.eshell-prompt a {  color: #ffc0cb;  font-weight: 700;  font-family: "Menlo"
   <body onload="stripe('index'); return true;">
 
 <pre>
-<span class="eshell-prompt">~/programming/experiments/jb $ </span>jb dep
-2024-12-25 19:39:40.086416 - dartle[jb 19853] - INFO - Executing <span class="ansi-color-bold">1 task</span> out of a total of 17 tasks: 1 task selected
-2024-12-25 19:39:40.086644 - dartle[jb 19853] - INFO - Running task '<span class="ansi-color-bold">dependencies</span>'
-<span class="ansi-color-bold">This project has the following runtime dependencies:</span>
-<span class="default-0000">* my-group:my-app:1.0.0 (incl. transitive):</span>
-<span class="default-0001">  - scope compile</span>
-    * org.slf4j:slf4j-api:2.0.16 [compile]
-  1 compile dependency listed
-<span class="default-0001">  - scope runtime</span>
-    * org.apache.logging.log4j:log4j-core:2.24.3 [runtime]
-        * org.apache.logging.log4j:log4j-api:2.24.3 [compile]
-    * org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0 [runtime]:exclusions:[*:*]
-  4 runtime dependencies listed
-<span class="default-0003">Build succeeded in 2.074 seconds!</span>
+<span class="eshell-prompt">~/programming/projects/jb $ </span>jb dep
+2026-12-06 20:10:52.127135 - dartle[jb 21424] - INFO - Executing <span style="font-weight:700">1 task</span> out of a total of 24 tasks: 1 task selected, 1 dependency, 1 <span style="color:#74af68">up-to-date</span>
+2026-12-06 20:10:52.127236 - dartle[jb 21424] - INFO - Running task &#x27;<span style="font-weight:700">dependencies</span>&#x27;
+<span style="font-style:italic">Project Dependencies:
+</span><span style="font-weight:700;font-style:italic"></span><span style="font-weight:700;font-style:italic;color:#d670d6">my-group:my-app:1.0.0:</span>
+├── <span style="font-weight:700">org.apache.logging.log4j:log4j-core:2.24.3</span>
+│   └── <span style="font-weight:700">org.apache.logging.log4j:log4j-api:2.24.3</span>
+├── <span style="font-weight:700">org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0</span>
+└── <span style="font-weight:700">org.slf4j:slf4j-api:2.0.16</span>
+<span style="color:#74af68">Build succeeded in 8ms, 272μs!</span>
 </pre>
 </body>
 </html>

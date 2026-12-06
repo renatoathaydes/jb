@@ -4,8 +4,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
   <head>
     <meta charset="utf-8"/>
-    <title>*eshell*</title>
-<meta name="generator" content="emacs 29.3; htmlfontify" />
+    <title>jb dep</title>
 <style type="text/css"><!--
 @font-face {
   font-family: 'Menlo';
@@ -127,28 +126,27 @@ span.eshell-prompt a {  color: #ffc0cb;  font-weight: 700;  font-family: "Menlo"
   <body onload="stripe('index'); return true;">
 
 <pre>
-<span class="eshell-prompt">~/programming/experiments/jb $ </span>jb dep
-2024-12-25 19:22:16.618203 - dartle[jb 19322] - INFO - Executing <span class="ansi-color-bold">1 task</span> out of a total of 17 tasks: 1 task selected
-2024-12-25 19:22:16.618328 - dartle[jb 19322] - INFO - Running task '<span class="ansi-color-bold">dependencies</span>'
-<span class="ansi-color-bold">This project has the following runtime dependencies:</span>
-<span class="default-0000">* my-group:my-app:1.0.0 (incl. transitive):</span>
-<span class="default-0001">  - scope compile</span>
-    * org.slf4j:slf4j-api:2.0.16 [compile]
-  1 compile dependency listed
-<span class="default-0001">  - scope runtime</span>
-    * org.apache.logging.log4j:log4j-core:2.24.3 [runtime]
-        * org.apache.logging.log4j:log4j-api:2.24.3 [compile]
-    * org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0 [runtime]
-        * org.apache.logging.log4j:log4j-api:2.19.0 [compile]
-        * org.slf4j:slf4j-api:2.0.0 [compile]
-  6 runtime dependencies listed
-<span class="default-0002">  The artifact org.apache.logging.log4j:log4j-api is required with more than one version:</span>
-    * 2.19.0 (org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0 -&gt; org.apache.logging.log4j:log4j-api:2.19.0)
-    * 2.24.3 (org.apache.logging.log4j:log4j-core:2.24.3 -&gt; org.apache.logging.log4j:log4j-api:2.24.3)
-<span class="default-0002">  The artifact org.slf4j:slf4j-api is required with more than one version:</span>
-    * 2.0.0 (org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0 -&gt; org.slf4j:slf4j-api:2.0.0)
-    * 2.0.16 (org.slf4j:slf4j-api:2.0.16)
-<span class="default-0003">Build succeeded in 1.251 seconds!</span>
+<span class="eshell-prompt">~/programming/projects/jb $ </span>jb dep
+2026-12-06 20:10:52.096176 - dartle[jb 21422] - INFO - Executing <span style="font-weight:700">1 task</span> out of a total of 24 tasks: 1 task selected, 1 dependency, 1 <span style="color:#74af68">up-to-date</span>
+2026-12-06 20:10:52.096280 - dartle[jb 21422] - INFO - Running task &#x27;<span style="font-weight:700">dependencies</span>&#x27;
+<span style="font-style:italic">Project Dependencies:
+</span><span style="font-weight:700;font-style:italic"></span><span style="font-weight:700;font-style:italic;color:#d670d6">my-group:my-app:1.0.0:</span>
+├── <span style="font-weight:700">org.apache.logging.log4j:log4j-core:2.24.3</span>
+│   └── <span style="font-weight:700"></span><span style="font-weight:700;color:#ff6b6b">org.apache.logging.log4j:log4j-api:2.24.3</span>
+├── <span style="font-weight:700">org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0</span>
+│   ├── <span style="font-weight:700"></span><span style="font-weight:700;color:#ff6b6b">org.apache.logging.log4j:log4j-api:2.19.0</span>
+│   └── <span style="font-weight:700"></span><span style="font-weight:700;color:#ff6b6b">org.slf4j:slf4j-api:2.0.0</span>
+└── <span style="font-weight:700"></span><span style="font-weight:700;color:#ff6b6b">org.slf4j:slf4j-api:2.0.16</span>
+<span style="color:#dbdb95">Dependency tree contains conflicts:</span>
+<span style="font-weight:700">  * org.apache.logging.log4j:log4j-api:
+</span><span style="font-weight:700"></span><span style="font-weight:700;color:#dbdb95">    - 2.19.0</span>: org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0
+<span style="font-weight:700"></span><span style="font-weight:700;color:#dbdb95">    - 2.24.3</span>: org.apache.logging.log4j:log4j-core:2.24.3
+
+<span style="font-weight:700">  * org.slf4j:slf4j-api:
+</span><span style="font-weight:700"></span><span style="font-weight:700;color:#dbdb95">    - 2.0.0</span>: org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0
+<span style="font-weight:700"></span><span style="font-weight:700;color:#dbdb95">    - 2.0.16</span>: <span style="color:#8c96a0">(direct dependency)
+</span>
+<span style="color:#74af68">Build succeeded in 9ms, 23μs!</span>
 </pre>
 </body>
 </html>

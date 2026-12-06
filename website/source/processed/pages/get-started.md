@@ -74,8 +74,8 @@ dependencies:
     # Examples:
     #   org.slf4j:slf4j-api:2.0.16:
     #   com.google.guava:guava:33.4.0-jre:
-    #     transitive: false
-    #     scope: compile
+    #     scope: compile-only
+    #     exclusions: [".*:failureaccess:.*"]
     {}
 ```
 

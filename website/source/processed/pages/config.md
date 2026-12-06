@@ -416,12 +416,12 @@ The artifact dependencies of the project.
 
 Dependencies use the notation `<group>:<module>:<version>` and may have the following attributes:
 
-- `transitive`: `true` or `false` - whether to include transitive dependencies or only the single artifact.
 - `scope`: one of:
   * `all` - the default, include dependency both at compile time and at runtime.
   * `compile-only` - only include the dependency when compiling.
   * `runtime-only` - only include the dependency at runtime.
 - `path`: path to a local jar or another `jb` project. This is recommended only for local development.
+- `exclusions`: list of regular expressions matching transitive dependencies to leave out of the classpath. Each pattern must match the whole `group:artifact:version` coordinate of the transitive dependency.
 
 Example:
 
@@ -429,8 +429,8 @@ Example:
 dependencies:
     org.slf4j:slf4j-api:2.0.16:
     com.google.guava:guava:33.4.0-jre:
-        transitive: false
         scope: all
+        exclusions: [".*:failureaccess:.*"]
 ```
 
 <a id="dependency-exclusion-patterns" href="#dependency-exclusion-patterns">dependency-exclusion-patterns</a>
