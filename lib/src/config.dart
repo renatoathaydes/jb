@@ -626,9 +626,9 @@ Use the following syntax to declare dependencies:
   dependencies:
     first:dep:1.0:
     another:dep:2.0:
-        transitive: false  # true (at runtime) by default
         scope: runtime-only # or: compile-only, all
         path: "<path to local project or jar>"
+        exclusions: ["<regex matching transitive dependencies to exclude>"]
 ''';
 
 const scmSyntaxHelp = '''
