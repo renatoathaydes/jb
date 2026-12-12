@@ -1,5 +1,7 @@
 # Next
 
+# 0.18.0
+
 - **Breaking change**: support for more than one `extension-projects` (rename in config from `extension-project`
   and make the value a list).
 - **Breaking change**: removed support for `SONATYPE_USER_TOKEN`, `MAVEN_USER` and `MAVEN_PASSWORD` env vars from
