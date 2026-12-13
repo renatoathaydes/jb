@@ -70,6 +70,16 @@ final class ComputeCompilationPath extends CompilationPathMessage
   ComputeCompilationPath(super.artifactId, super.libsDir, this.outputFile);
 }
 
+/// Discards the JBuild output and the compilation path computed so far for the
+/// libs, so that they can be computed again.
+///
+/// The same libs may be computed more than once in a build, e.g. when a local
+/// extension is used by both a project and one of its dependencies, and each
+/// computation must start from an empty state.
+final class ForgetCompilationPath extends CompilationPathMessage {
+  ForgetCompilationPath(super.artifactId, super.libsDir);
+}
+
 /// Creates the actor that will consume the output of JBuild's command to
 /// obtain the project's compilation path.
 Actor<CompilationPathMessage, CompilationPath?> createCompilationPathActor(
@@ -105,7 +115,7 @@ Future<void> computeCompilationPath(
 ) async {
   final artifactId = config.artifactId;
   final preArgs = config.config.preArgs(Directory.current.path);
-  await _computePaths(
+  await computeLibsCompilationPath(
     taskName,
     artifactId,
     preArgs,
@@ -127,7 +137,7 @@ Future<void> computeRuntimePath(
 ) async {
   final artifactId = config.artifactId;
   final preArgs = config.config.preArgs(workingDir);
-  await _computePaths(
+  await computeLibsCompilationPath(
     taskName,
     artifactId,
     preArgs,
@@ -138,7 +148,12 @@ Future<void> computeRuntimePath(
   );
 }
 
-Future<void> _computePaths(
+/// Computes the compilation path of all jars in [libsDir] and writes it to
+/// [outputFile] (or an empty path if there are no jars).
+///
+/// The compilation path is also made available to [compPath], so
+/// [getCompilationPath] can return it without reading the file.
+Future<void> computeLibsCompilationPath(
   String taskName,
   String artifactId,
   List<String> preArgs,
@@ -147,6 +162,8 @@ Future<void> _computePaths(
   Sendable<CompilationPathMessage, CompilationPath?> compPath,
   String outputFile,
 ) async {
+  // the libs may have changed since they were last computed in this build
+  await compPath.send(ForgetCompilationPath(artifactId, p.absolute(libsDir)));
   final directory = Directory(libsDir);
   if (!await directory.exists()) {
     return await _writeEmpty(artifactId, libsDir, outputFile);
@@ -223,7 +240,19 @@ class _CompilePathsHandler
       JBuildModuleOutputLine(key: var k, line: var l) => _addLine(k, l),
       ReturnCompilationPath() => _returnCompilationPath(message),
       ComputeCompilationPath() => _computeCompilationPath(message),
+      ForgetCompilationPath() => _forgetCompilationPath(message),
     };
+  }
+
+  CompilationPath? _forgetCompilationPath(CompilationPathMessage message) {
+    var key = message.key;
+    // on Windows, the path needs to be case-insensitive
+    if (_isWindows) {
+      key = key.toLowerCase();
+    }
+    logger.fine(() => 'Forgetting CompilationPath state for [$key]');
+    _stateByKey.remove(key);
+    return null;
   }
 
   CompilationPath? _addLine(String key, String line) {
@@ -245,18 +274,15 @@ class _CompilePathsHandler
       key = message.key;
     }
     final state = _stateByKey[key];
-    if (state?.lines == null) {
-      try {
-        throw StateError(
-          "CompilationPath cannot be computed for key '$key' (no JBuild output). "
-          "Available keys: ${_stateByKey.keys.map((s) => "'$s'").join(', ')}",
-        );
-      } catch (e, s) {
-        print(s);
-      }
+    final lines = state?.lines;
+    if (state == null || lines == null) {
+      throw StateError(
+        "CompilationPath cannot be computed for key '$key' (no JBuild output). "
+        "Available keys: ${_stateByKey.keys.map((s) => "'$s'").join(', ')}",
+      );
     }
     logger.fine(() => 'CompilationPath will be computed for $key');
-    final result = parseModules(state!.lines!);
+    final result = parseModules(lines);
     logger.fine(
       () => 'CompilationPath was computed successfully for $key, saving it',
     );

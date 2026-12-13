@@ -857,6 +857,13 @@ void main() {
       );
     });
 
+    test('dependency syntax help only documents supported attributes', () {
+      expect(dependenciesSyntaxHelp, isNot(contains('transitive:')));
+      expect(dependenciesSyntaxHelp, contains('scope:'));
+      expect(dependenciesSyntaxHelp, contains('path:'));
+      expect(dependenciesSyntaxHelp, contains('exclusions:'));
+    });
+
     test('invalid keys are not allowed in dependency', () async {
       createConfig() => loadConfigString('''
       module: foo

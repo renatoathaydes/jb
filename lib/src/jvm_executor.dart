@@ -100,10 +100,12 @@ final class _JBuildActor implements Handler<JvmExecutorMessage, Object?> {
 
     final javaHome = javaInfo?.javaHome;
 
+    // on Windows, run the JVM without a shell, so that destroying the process
+    // also stops the JVM: killing the shell would leave the JVM running
     final proc = await Process.start(
       javaHome.vmapOr((home) => p.join(home, 'bin', 'java'), () => 'java'),
       args,
-      runInShell: true,
+      runInShell: !Platform.isWindows,
       workingDirectory: workingDirectory,
     );
 
@@ -195,6 +197,13 @@ final class _JBuildActor implements Handler<JvmExecutorMessage, Object?> {
     if (currentVersion == prevVersion) {
       logger.fine('JVM version matches previous build JVM version');
       return null;
+    }
+
+    // the JVM version changed, this breaks the CDS file.
+    if (await ignoreExceptions(File(jvmCdsFile).delete)) {
+      logger.fine(
+        () => 'Deleted JVM CSF file since it may be stale: $jvmCdsFile',
+      );
     }
 
     final prevMessage = prevVersion == null
@@ -385,12 +394,19 @@ Actor<JvmExecutorMessage, Object?> createJavaActor(
   );
 }
 
+/// Marks the end of a request's stdout lines. Must match `RpcMain.REQUEST_END_MARKER` in JBuild.
+const _requestEndMarker = 'JBUILD_RPC_REQUEST_END';
+
+/// How long to wait for the end marker of a request before giving up on its stdout lines.
+const _requestEndTimeout = Duration(seconds: 10);
+
 class _RpcRequestMetadata {
   final int id;
   final String logPrefix;
   final Sendable<String, void>? stdoutConsumer;
+  final _endOfOutput = Completer<void>();
 
-  const _RpcRequestMetadata(this.id, this.logPrefix, [this.stdoutConsumer]);
+  _RpcRequestMetadata(this.id, this.logPrefix, [this.stdoutConsumer]);
 
   void addTo(_RpcExecLogger logger) {
     logger.metadataByTrackId[id] = this;
@@ -398,6 +414,26 @@ class _RpcRequestMetadata {
 
   void removeFrom(_RpcExecLogger logger) {
     logger.metadataByTrackId.remove(id);
+  }
+
+  /// Stdout and the HTTP response are read through different channels, so a request's
+  /// last stdout lines may still be on their way when its response arrives.
+  /// JBuild prints [_requestEndMarker] after the last line, so waiting for it guarantees
+  /// the stdout consumer has received all the request's lines.
+  void markEndOfOutput() {
+    if (!_endOfOutput.isCompleted) _endOfOutput.complete();
+  }
+
+  Future<void> awaitEndOfOutput() async {
+    try {
+      await _endOfOutput.future.timeout(_requestEndTimeout);
+    } on TimeoutException {
+      rpcLogger.warning(
+        () =>
+            'Did not receive the end of the output of JBuild request '
+            '$id ($logPrefix): some of its output may be missing',
+      );
+    }
   }
 }
 
@@ -483,8 +519,10 @@ class _JBuildRpc {
     req.add(createRpcMessage(methodName, args));
     requestMetadata.addTo(stdoutLogger);
 
+    var responded = false;
     try {
       final resp = await req.close();
+      responded = true;
       if (resp.statusCode == 200) {
         return await parseRpcResponse(resp);
       }
@@ -497,6 +535,8 @@ class _JBuildRpc {
     } catch (e) {
       throw DartleException(message: 'RPC request failed: $e');
     } finally {
+      // the end marker is only sent by JBuild once it has handled the request
+      if (responded) await requestMetadata.awaitEndOfOutput();
       requestMetadata.removeFrom(stdoutLogger);
     }
   }
@@ -554,6 +594,10 @@ class _RpcExecLogger extends JbOutputConsumer {
       if (metadata != null) {
         prefix = metadata.logPrefix;
         message = line.substring(trackIdEndIndex);
+        if (message.trim() == _requestEndMarker) {
+          metadata.markEndOfOutput();
+          return; // the marker is not logged.
+        }
         final stdoutConsumer = metadata.stdoutConsumer;
         if (stdoutConsumer != null) {
           unawaited(stdoutConsumer.send(message));

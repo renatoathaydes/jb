@@ -36,6 +36,9 @@ class JbDartle with JbDartleTasks {
   /// Whether this project is the root project being executed.
   final bool isRoot;
 
+  /// The jb extensions loaded for this project, before its build starts.
+  final List<ExtensionProject> _extensionProjects;
+
   late final Task compile,
       publicationCompile,
       checkJavaVersion,
@@ -77,6 +80,7 @@ class JbDartle with JbDartleTasks {
     this._options,
     this._actors,
     this.isRoot,
+    this._extensionProjects,
   ) {
     final localDeps = Future.wait([
       _resolveLocalDependencies(_config.allDependencies, name: 'main'),
@@ -95,7 +99,8 @@ class JbDartle with JbDartleTasks {
     Options options,
     JbActors actors, {
     required bool isRoot,
-  }) : this._(files, cwi, cache, options, actors, isRoot);
+    required List<ExtensionProject> extensionProjects,
+  }) : this._(files, cwi, cache, options, actors, isRoot, extensionProjects);
 
   /// Get the default tasks (`{ compile }`).
   @override
@@ -285,13 +290,7 @@ class JbDartle with JbDartleTasks {
     );
     updateJBuild = createUpdateJBuildTask(javaExecutor);
 
-    final extensionProjects = await loadExtensionProjects(
-      _files,
-      _actors,
-      _options,
-      _cwi,
-      _cache,
-    ).toList();
+    final extensionProjects = _extensionProjects;
 
     final extensionTasks = extensionProjects.vmap((projects) {
       verifyExtensionTasks(_config, projects);
@@ -299,7 +298,6 @@ class JbDartle with JbDartleTasks {
         (p) => createExtensionTasks(p, javaExecutor, _cache),
       );
     });
-
     projectTasks.addAll({
       checkJavaVersion,
       compile,
@@ -331,6 +329,8 @@ class JbDartle with JbDartleTasks {
       tasks: projectTasks,
       name: cleanTaskName,
       description: 'deletes the outputs of all other tasks.',
+      // the dependencies.sum files should not be deleted even after clean
+      exclusions: 'dependencies.sum',
     );
     projectTasks.add(clean);
 
@@ -387,19 +387,17 @@ void _wireupTasks(
                 "dependent '$dep'",
           ),
         );
-        dependent.dependsOn({exTask.name});
-
-        for (final dep in exTask.dependsOn) {
-          // no need to add dependencies as they're added when the task is created
-          taskMap[dep].orThrow(
-            () => DartleException(
-              message:
-                  "Task '${exTask.name}' of extension project"
-                  " '${extensionProject.name}' has non-existent task "
-                  "dependency '$dep'",
-            ),
-          );
-        }
+        dependent.dependsOn({exTask.qualifiedName});
+      }
+      for (final dep in exTask.dependsOn) {
+        taskMap[dep].orThrow(
+          () => DartleException(
+            message:
+                "Task '${exTask.name}' of extension project"
+                " '${extensionProject.name}' has non-existent task "
+                "dependency '$dep'",
+          ),
+        );
       }
     }
   }

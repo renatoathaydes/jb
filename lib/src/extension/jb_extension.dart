@@ -6,13 +6,13 @@ import 'package:actors/actors.dart';
 import 'package:archive/archive_io.dart';
 import 'package:conveniently/conveniently.dart';
 import 'package:dartle/dartle.dart'
-    show Options, profile, elapsedTime, failBuild, dir, file;
+    show AlwaysRun, Task, profile, elapsedTime, failBuild, dir, file;
 import 'package:dartle/dartle_cache.dart' show DartleCache;
 import 'package:isolate_current_directory/isolate_current_directory.dart';
 import 'package:path/path.dart' as p;
 
+import '../compute_compilation_path.dart' show computeLibsCompilationPath;
 import '../config.dart';
-import '../config_import.dart';
 import '../config_source.dart';
 import '../jb_actors.dart';
 import '../jb_files.dart';
@@ -22,6 +22,7 @@ import '../runner.dart';
 import '../tasks.dart';
 import '../utils.dart';
 import 'cache_model.dart';
+import 'extension_pipeline.dart';
 import 'extension_tasks.dart';
 
 final class ExtensionProject(
@@ -31,14 +32,6 @@ final class ExtensionProject(
   final JbExtensionModel model,
 );
 
-sealed class _ExtensionSource;
-
-final class _LocalDirectoryExtension(final Directory dir)
-    extends _ExtensionSource;
-
-final class _DependencyExtension(final String coordinates)
-    extends _ExtensionSource;
-
 final class _JbExtensionConfig({
   required final String path,
   required final String yaml,
@@ -47,76 +40,68 @@ final class _JbExtensionConfig({
   Uri get yamlUri => Uri(scheme: scheme, path: path);
 }
 
-/// Load all extension projects from configuration, if given,
-/// or from the default location otherwise.
-Stream<ExtensionProject> loadExtensionProjects(
-  JbFiles files,
-  JbActors actors,
-  Options options,
-  JbConfigWithImports cwi,
-  DartleCache cache,
-) async* {
-  for (final extension in _extensionSources(cwi.config.extensionProjects)) {
-    yield switch (extension) {
-      _LocalDirectoryExtension(dir: var dir) => //
-      await _loadExtensionFromDir(dir, files, actors, options, cwi, cache),
-      _DependencyExtension(coordinates: var coord) => //
-      await _loadExtensionFromDep(coord, files, actors, options, cwi, cache),
-    };
-  }
-}
-
 Future<JbExtensionModel> createJbExtensionModel(
-  JbConfigContainer configContainer,
+  CompileOutput extensionConfigOutput,
+  JbConfiguration hostConfig,
+  String projectName,
   String rootDir,
   String classpath,
   DartleCache cache,
   Sendable<JavaCommand, Object?> jvmExecutor, {
   required bool extensionUpToDate,
+  required bool outputMayChange,
+  required String taskName,
 }) async {
-  final out = configContainer.output.when(dir: dir, jar: file);
-  final jbExtensionConfig = await configContainer.output.when(
-    dir: (d) async => await _jbExtensionFromDir(rootDir, d),
-    jar: (j) async => await _jbExtensionFromJar(rootDir, j),
+  // relative to rootDir, like the output paths used below
+  final out = extensionConfigOutput.when(
+    dir: (d) => dir(p.join(rootDir, d)),
+    jar: (j) => file(p.join(rootDir, j)),
   );
-  final config = configContainer.config;
+  final jbExtensionConfig = await extensionConfigOutput.when(
+    dir: (d) async => await _jbExtensionFromDir(p.join(rootDir, d)),
+    jar: (j) async => await _jbExtensionFromJar(p.join(rootDir, j)),
+  );
   final taskConfigs = await loadExtensionTaskConfigs(
-    config,
     jbExtensionConfig.yaml,
     jbExtensionConfig.yamlUri,
   );
 
   List<ExtensionTask>? extensionTasks;
 
-  if (extensionUpToDate && !await cache.hasChanged(out)) {
+  // the cache key must be the name of a task of the extension pipeline,
+  // otherwise the cache garbage collection removes the artifact's hash
+  if (extensionUpToDate &&
+      (!outputMayChange || !await cache.hasChanged(out, key: taskName))) {
     extensionTasks = await loadExtensionTasksFromCache(
-      config,
+      hostConfig,
       taskConfigs,
       cache,
       rootDir,
+      projectName,
     );
   }
 
   if (extensionTasks == null) {
     extensionTasks = await loadExtensionTasks(
-      config,
+      hostConfig,
       classpath,
       taskConfigs,
       jvmExecutor,
+      projectName,
     );
     await cacheExtensionTasks(cache, rootDir, extensionTasks);
+    if (outputMayChange) {
+      // the artifact is only loaded again when it changes (or the model is outdated)
+      await cache(out, key: taskName);
+    }
   }
 
-  return JbExtensionModel(config, classpath, extensionTasks);
+  return JbExtensionModel(extensionTasks);
 }
 
-Future<_JbExtensionConfig> _jbExtensionFromJar(
-  String rootDir,
-  String jarPath,
-) async {
-  final path = p.join(rootDir, jarPath);
-  logger.fine(() => 'Loading jb extension from jar: $path');
-  final stream = InputFileStream(path);
+Future<_JbExtensionConfig> _jbExtensionFromJar(String jarPath) async {
+  logger.fine(() => 'Loading jb extension from jar: $jarPath');
+  final stream = InputFileStream(jarPath);
   try {
     final buffer = ZipDecoder().decodeStream(stream);
     final extensionEntry = 'META-INF/jb/$jbExtension.yaml';
@@ -131,7 +116,7 @@ Future<_JbExtensionConfig> _jbExtensionFromJar(
         );
     final content = archiveFile.content as List<int>;
     return _JbExtensionConfig(
-      path: '$path!$extensionEntry',
+      path: '$jarPath!$extensionEntry',
       yaml: utf8.decode(content),
       scheme: 'jar',
     );
@@ -140,15 +125,10 @@ Future<_JbExtensionConfig> _jbExtensionFromJar(
   }
 }
 
-Future<_JbExtensionConfig> _jbExtensionFromDir(
-  String rootDir,
-  String outputDir,
-) async {
-  logger.fine(
-    () => 'Loading jb extension from directory: ${p.join(rootDir, outputDir)}',
-  );
+Future<_JbExtensionConfig> _jbExtensionFromDir(String outputDir) async {
+  logger.fine(() => 'Loading jb extension from directory: $outputDir');
   final yamlFile = File(
-    p.join(rootDir, outputDir, 'META-INF', 'jb', '$jbExtension.yaml'),
+    p.join(outputDir, 'META-INF', 'jb', '$jbExtension.yaml'),
   );
   return _JbExtensionConfig(
     path: yamlFile.path,
@@ -157,58 +137,20 @@ Future<_JbExtensionConfig> _jbExtensionFromDir(
   );
 }
 
-Iterable<_ExtensionSource> _extensionSources(
-  List<String> extensionProjects,
-) sync* {
-  _ExtensionSource extensionFromPath(String path) {
-    if (path.startsWith('.')) {
-      final dir = Directory(path);
-      if (!dir.existsSync()) {
-        failBuild(reason: "Extension project does not exist at path '$path'");
-      }
-      return _LocalDirectoryExtension(dir);
-    }
-    return _DependencyExtension(path);
-  }
-
-  yield* extensionProjects.map(extensionFromPath);
-
-  // if the default extension is not declared explicitly, only add it if it exists
-  if (!extensionProjects.contains(jbExtension)) {
-    final dir = Directory(jbExtension);
-    if (dir.existsSync()) {
-      logger.fine(
-        () => "Including the default jb-extension project at $jbExtension",
-      );
-      yield _LocalDirectoryExtension(dir);
-    }
-  }
-}
-
-Future<ExtensionProject> _loadExtensionFromDep(
-  String coordinates,
-  JbFiles files,
-  JbActors actors,
-  Options options,
-  JbConfigWithImports cwi,
-  DartleCache cache,
-) async {
-  // TODO
-  throw UnimplementedError('_loadExtensionFromDep');
-}
-
-Future<ExtensionProject> _loadExtensionFromDir(
+/// Creates the tasks which build, check and load a local extension project.
+///
+/// The project is configured and built at creation, as the extension's own
+/// jb tasks are only known after it is built.
+Future<ExtensionTasks> createLocalExtensionTasks(
   Directory projectDir,
-  JbFiles files,
-  JbActors actors,
-  Options options,
-  JbConfigWithImports cwi,
-  DartleCache cache,
+  ExtensionPipelineContext context,
 ) async {
   final stopWatch = Stopwatch()..start();
 
   final rootDir = projectDir.path;
-  logger.fine(() => 'Loading extension project: $rootDir');
+  logger.info(
+    () => '========= Loading jb extension project: $rootDir =========',
+  );
 
   final extensionCwi = await withCurrentDirectory(rootDir, () async {
     return await defaultJbConfigSource.load();
@@ -218,52 +160,143 @@ Future<ExtensionProject> _loadExtensionFromDir(
   final configContainer = await withCurrentDirectory(
     rootDir,
     onError: changedDirectoryOnError(rootDir),
-    () => JbConfigContainer(cwi),
+    () => JbConfigContainer(extensionCwi),
   );
-  final runner = JbRunner(files, extensionCwi, actors);
-
-  // run the extension project's compile task so that its
-  // jb tasks can be executed later
-  final extensionProjectTasks = await withCurrentDirectory(
-    rootDir,
-    onError: changedDirectoryOnError(rootDir),
-    () async => await runner.run(
-      options.copy(
-        tasksInvocation: const [compileTaskName, installRuntimeDepsTaskName],
-      ),
-      isRoot: false,
-    ),
-  );
-
-  logger.log(
-    profile,
-    () =>
-        "Extension project '$rootDir' initialized in ${elapsedTime(stopWatch)}",
-  );
-  stopWatch.reset();
+  final runner = JbRunner(context.files, extensionCwi, context.actors);
 
   final absRootDir = p.canonicalize(rootDir);
-  final classpath = await _toClasspath(rootDir, configContainer);
   final name = configContainer.config.module ?? rootDir;
+  final runtimeLibsDir = p.join(
+    absRootDir,
+    configContainer.config.runtimeLibsDir.asOsPath(),
+  );
+  final compPathFile = context.compilationPathFile(absRootDir);
+  // the key names the tasks which load this extension
+  final key = configContainer.config.module ?? p.basename(absRootDir);
+  final buildTaskName = '_buildExtension#$key';
+  final javaCheckTaskName = '_checkExtensionJavaVersion#$key';
+  final loadTaskName = '_loadExtension#$key';
 
-  final extensionModel = await createJbExtensionModel(
-    configContainer,
-    rootDir,
+  // whether all the extension project's own tasks were up-to-date
+  var extensionUpToDate = false;
+
+  // This task always runs, because the extension's own tasks decide what is
+  // up-to-date. Tasks depending on an always-running task also always run,
+  // which is why the compilation path is computed here, not in a separate task.
+  final build = Task(
+    (_) async {
+      // run the extension project's compile task so that its
+      // jb tasks can be executed later
+      final extensionProjectTasks = await withCurrentDirectory(
+        rootDir,
+        onError: changedDirectoryOnError(rootDir),
+        () async => await runner.run(
+          context.options.copy(
+            tasksInvocation: const [
+              compileTaskName,
+              installRuntimeDepsTaskName,
+            ],
+          ),
+          isRoot: false,
+        ),
+      );
+      extensionUpToDate = extensionProjectTasks.every(
+        (t) => t.mustRunCount == 0,
+      );
+      logger.log(
+        profile,
+        () =>
+            "Extension project '$rootDir' initialized in ${elapsedTime(stopWatch)}",
+      );
+      // the runtime libs only change when the extension's own tasks run
+      if (!extensionUpToDate || !await File(compPathFile).exists()) {
+        await computeLibsCompilationPath(
+          'computeExtensionCompilationPath#$key',
+          name,
+          extensionCwi.config.preArgs(absRootDir),
+          context.jBuildSender,
+          runtimeLibsDir,
+          context.actors.compPath,
+          compPathFile,
+        );
+      }
+    },
+    name: buildTaskName,
+    runCondition: const AlwaysRun(),
+    description: 'Builds the jb extension project at $rootDir.',
+  );
+  final javaCheck = Task(
+    (_) => checkDepsJavaVersion(
+      context.actors.jvmExecutor,
+      context.actors.compPath,
+      name,
+      runtimeLibsDir,
+      compPathFile,
+    ),
+    name: javaCheckTaskName,
+    runCondition: const AlwaysRun(),
+    dependsOn: {buildTaskName},
+    description: 'Checks the Java version required by extension $name.',
+  );
+  final load = Task(
+    (_) async {
+      final classpath = await _toClasspath(rootDir, configContainer);
+      final project = await loadExtensionProject(
+        context,
+        taskName: loadTaskName,
+        name: name,
+        rootDir: rootDir,
+        classpath: classpath,
+        output: configContainer.output,
+        extensionUpToDate: extensionUpToDate,
+        // the extension's artifact is re-built when its sources change
+        outputMayChange: true,
+      );
+      context.loaded[loadTaskName] = project;
+      logger.info('========= jb extension loaded =========');
+    },
+    name: loadTaskName,
+    runCondition: const AlwaysRun(),
+    dependsOn: {javaCheckTaskName},
+    description: 'Loads the jb tasks of extension $name.',
+  );
+
+  return ExtensionTasks(
+    tasks: {build, javaCheck, load},
+    loadTaskName: loadTaskName,
+  );
+}
+
+/// Loads the [ExtensionProject] of an extension whose artifacts are in
+/// [rootDir] and [classpath].
+///
+/// If [outputMayChange] is `false`, the extension's artifact is assumed to be
+/// the same as in the last load, so it is not checked for changes.
+Future<ExtensionProject> loadExtensionProject(
+  ExtensionPipelineContext context, {
+  required String taskName,
+  required String name,
+  required String rootDir,
+  required String classpath,
+  required CompileOutput output,
+  required bool extensionUpToDate,
+  required bool outputMayChange,
+}) async {
+  final absRootDir = p.canonicalize(rootDir);
+  final model = await createJbExtensionModel(
+    output,
+    context.config,
+    name,
+    absRootDir,
     classpath,
-    cache,
-    actors.jvmExecutor.takingJavaCommands(),
-    extensionUpToDate: extensionProjectTasks.every((t) => t.mustRunCount == 0),
+    context.cache,
+    context.actors.jvmExecutor.takingJavaCommands(),
+    extensionUpToDate: extensionUpToDate,
+    outputMayChange: outputMayChange,
+    taskName: taskName,
   );
-
-  _warnOnUnexpectedConfig(extensionModel, cwi.config.extras);
-
-  logger.log(
-    profile,
-    () =>
-        "Extension project '$rootDir' model loaded in ${elapsedTime(stopWatch)}",
-  );
-
-  return ExtensionProject(name, absRootDir, classpath, extensionModel);
+  _warnOnUnexpectedConfig(model, context.config.extras);
+  return ExtensionProject(name, absRootDir, classpath, model);
 }
 
 void _verifyJBuildApiDependency(JbConfiguration config) {
@@ -283,7 +316,10 @@ void _warnOnUnexpectedConfig(
   JbExtensionModel extensionModel,
   Map<String, Object?> extras,
 ) {
-  final taskNames = extensionModel.extensionTasks.map((t) => t.name).toSet();
+  // extension project's task names including also qualified names
+  final taskNames = extensionModel.extensionTasks
+      .expand((t) => [t.name, t.qualifiedName])
+      .toSet();
   final unknownKeys = extras.keys.where(taskNames.contains.not$);
   if (unknownKeys.isNotEmpty) {
     logger.warning(

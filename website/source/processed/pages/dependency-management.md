@@ -1,10 +1,10 @@
-{{ include /processed/fragments/_header.html }}\
 {{ define name "Dependency Management" }}
+{{ include /processed/fragments/_header.html }}\
 {{ define path basePath + "/pages/dependency-management.html" }}
-{{ define order 3 }}
+{{ define order 30 }}
 {{ component /processed/fragments/_main.html }}
 <div class="space-up"></div>
-# Dependency Management
+# {{ eval name }}
 
 Dependency management is very simple in `jb`. This page explains how to manage dependencies in a `jb` project.
 
@@ -22,8 +22,8 @@ dependencies:
 Notice that each entry in `dependencies` needs to end with a colon (`:`), because the entry may declare optional attributes:
 
 * `path` - for a local dependency, the path to a jar or directory containing another `jb` project.
-* `transitive` - whether to include transitive dependencies of the artifact.
 * `scope` - one of `compile-only`, `runtime-only` or `all` (which is the default).
+* `exclusions` - a list of regular expressions matching transitive dependencies of the artifact to leave out. Each pattern must match the whole `group:artifact:version` coordinate of the transitive dependency.
 
 As an example of using dependency attributes, consider configuring `slf4j` and a logging provider, say `log4j`.
 
@@ -31,7 +31,7 @@ The dependencies may look like this:
 
 ```yaml
 dependencies:
-    # SFL4J Logging API
+    # SLF4J Logging API
     org.slf4j:slf4j-api:2.0.16:
     # Use the Log4j2 Provider for SLF4J
     org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0:
@@ -40,48 +40,47 @@ dependencies:
         scope: runtime-only
 ```
 
-Conflicts are not automatically resolved, but it's easy to find and fix one when it happens.
+Conflicts are not resolved automatically. `jb dep` lists them, and the build fails (in the `verifyDependencies` task) until they are fixed.
 
 ### Resolving conflicts
 
-With the example above, there's already a few dependency version conflicts, as you can see by running `jb dep`:
+With the example above, there are already two dependency version conflicts, as you can see by running `jb dep`:
 
 <iframe src="{{ eval basePath }}/jb-deps.html" style="width: 100%;height: 27em;"></iframe>
 
-As you can see, `log4j2-core` (all modules are the latest versions as of writing) depends on `log4j2-api` version `2.24.3`,
-but the latest version of `log4j-slf4j2-impl` still depends on version `2.19.0`.
+As you can see, `log4j-core` 2.24.3 depends on `log4j-api` 2.24.3, but `log4j-slf4j2-impl` 2.19.0 depends on `log4j-api` 2.19.0.
 
-Similarly, while the project wants to use `slf4j-api` version `2.0.16`, `log4j-slf4j2-impl` requires that module with version `2.0.0`.
+Similarly, while the project wants to use `slf4j-api` 2.0.16, `log4j-slf4j2-impl` 2.19.0 requires that module with version 2.0.0.
 
-The problem is clearly that `log4j-slf4j2-impl` is not kept up-to-date. We can fix that in a couple of ways.
+The problem is clearly that `log4j-slf4j2-impl` is not kept up-to-date with the other `log4j` modules. We can fix that in a couple of ways.
 
-First, you can just make `log4j-slf4j2-impl` a non-transitive dependency:
+First, you can exclude all transitive dependencies of `log4j-slf4j2-impl`:
 
 ```yaml
 dependencies:
-    # SFL4J Logging API
+    # SLF4J Logging API
     org.slf4j:slf4j-api:2.0.16:
     # Use the Log4j2 Provider for SLF4J
     org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0:
         scope: runtime-only
-        transitive: false # <<-------
+        exclusions: [".*"] # <<-------
     org.apache.logging.log4j:log4j-core:2.24.3:
         scope: runtime-only
 ```
 
-This works, and running `jb dep` again shows that there's no more conflicts:
+This works, and running `jb dep` again shows that there are no more conflicts:
 
-<iframe src="{{ eval basePath }}/jb-deps-fixed.html" style="width: 100%;height: 20em;"></iframe>
+<iframe src="{{ eval basePath }}/jb-deps-fixed.html" style="width: 100%;height: 12em;"></iframe>
 
-In this case, this may be the best approach. But there are cases where doing this would be less maintainable.
-On every update, you could run into problems if the non-transitive dependency added new dependencies (which may be a good thing
-as that would _alert_ you that your project also has a new dependency).
+In this case, this may be the best approach. But there are cases where doing this would be less maintainable:
+all transitive dependencies are left out, including any new ones that a future version of `log4j-slf4j2-impl` may require.
+The project would then only find out about a missing library at runtime, when it's actually used.
 
 If that's not desirable, you can try to exclude the exact transitive dependencies that are problematic:
 
 ```yaml
 dependencies:
-    # SFL4J Logging API
+    # SLF4J Logging API
     org.slf4j:slf4j-api:2.0.16:
     # Use the Log4j2 Provider for SLF4J
     org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0:
@@ -91,7 +90,7 @@ dependencies:
         scope: runtime-only
 ```
 
-This has the same effect as before. The downside is that you need to re-calculate the exclusion patterns every time you update
+This also removes the conflicts. The downside is that you need to re-calculate the exclusion patterns every time you update
 your dependencies. However, doing so as shown above shouldn't take more than a few minutes.
 
 ## Annotation Processor dependencies
@@ -120,8 +119,8 @@ dependencies:
 
 This is very common, for example, in test projects, which depend on the _main project_.
 
-> Notice that if the `path` points to a directory, the directory is expected to be a `jb` project.
-> If it's a file, then it's assumed to be a jar.
+> Notice that if the `path` ends with `.jar`, it's treated as a jar. Otherwise, it must point to a `jb` project directory
+> (or to its configuration file).
 
 See the [JBuild unit test config](https://github.com/renatoathaydes/jbuild/blob/master/src/test/jbuild.yaml) itself for a good example.
 

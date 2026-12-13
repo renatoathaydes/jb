@@ -32,6 +32,14 @@ final class EnvVar {
   bool get isNotFalse => !isFalse;
 }
 
+/// Run all the given functions in parallel.
+/// Passes the same argument to all functions.
+Future<void> Function(T) parallelize<T>(List<Future<void> Function(T)> tasks) {
+  return (T arg) async {
+    await Future.wait(tasks.map((task) => task(arg)));
+  };
+}
+
 Future<File> createIfNeededAndGetJBuildJarFile() async {
   final jbuildJar = File(jbuildJarPath()).absolute;
   final tsStats = await _tsFile(jbuildJar).stat();
@@ -358,7 +366,7 @@ extension StringExtension on String {
   ///
   /// The result is still readable, but will not have intermediate directories.
   String asEncodedPath() {
-    return replaceAllMapped(RegExp(r'[%/\\.]'), (match) {
+    return replaceAllMapped(RegExp(r'[%:/\\.]'), (match) {
       return '%${match[0]!.codeUnitAt(0).toRadixString(16).toUpperCase().padLeft(2, '0')}';
     });
   }

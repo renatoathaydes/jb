@@ -1,5 +1,19 @@
 # Next
 
+# 0.18.0
+
+- **Breaking change**: support for more than one `extension-projects` (rename in config from `extension-project`
+  and make the value a list).
+- **Breaking change**: removed support for `SONATYPE_USER_TOKEN`, `MAVEN_USER` and `MAVEN_PASSWORD` env vars from
+  the `publish` task. Use `SONATYPE_PORTAL_TOKEN_XML_FILE` instead (see documentation for details).
+- support for declaring extension project as dependency coordinates.
+- jb extensions are loaded more efficiently, before the build starts.
+- changing an extension task's configuration now updates its inputs and outputs (they were stale before).
+- improved the `publish` task.
+- better error message when invoking ambiguous task name (thanks to Dartle update).
+- the `clean` tasks no longer delete `dependencies.sum`.
+- the `installGroovydocsRuntime` and `downloadTestRunner` tasks verify the jars they install against checksums, recorded in `groovydocs-dependencies.sum` and `test-runner-dependencies.sum`.
+
 # 0.17.0
 
 - improved handling of dependencies checksums: store checksums at the root directory to make it visible.
