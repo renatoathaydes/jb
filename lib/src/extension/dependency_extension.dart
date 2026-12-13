@@ -203,7 +203,7 @@ Future<void> _loadDependencyExtension(
   String loadTaskName,
 ) async {
   final jars = await _jarsIn(classpathDir);
-  final jar = _findJar(coordinates, jars);
+  final jar = _findJar(coordinates, jars.map(p.basename).toList());
   final project = await loadExtensionProject(
     context,
     taskName: loadTaskName,
