@@ -20,6 +20,7 @@ const withSubProjectDir = '$projectsDir/with-sub-project';
 const withConflictsProjectDir = '$projectsDir/with-version-conflicts';
 const exampleExtensionDir = '$projectsDir/example-extension';
 const usesExtensionDir = '$projectsDir/uses-extension';
+const sharedExtensionDir = '$projectsDir/with-shared-extension';
 const testsProjectDir = '$projectsDir/tests';
 const runEnvProjectDir = '$projectsDir/run-env';
 const javaModulesProjectDir = '$projectsDir/java-modules';
@@ -536,17 +537,18 @@ void main() {
   for (var i = 0; i < 2; i++) {
     // first iteration: use the extension as a dependency
     final kind = (i == 0) ? 'dependency' : 'local';
-    String extensionProjectYaml = '';
-    if (kind == 'dependency') {
-      extensionProjectYaml = _changeExtensionProjectYaml(
-        'com.example:example-extension:1.0',
-      );
-    }
     projectGroup(usesExtensionDir, 'uses $kind extension project', () {
-      tearDown(() async {
+      // the YAML must be selected when the tests run, not when they are defined,
+      // as the tests of other groups rewrite it in the meantime
+      setUp(() async {
+        await _restoreExtensionProjectYaml(committedUsesExtensionYaml);
         if (kind == 'dependency') {
-          await _restoreExtensionProjectYaml(extensionProjectYaml);
+          _changeExtensionProjectYaml('com.example:example-extension:1.0');
         }
+      });
+
+      tearDown(() async {
+        await _restoreExtensionProjectYaml(committedUsesExtensionYaml);
         await deleteAll(
           MultiFileCollection([
             dirs([
@@ -1023,6 +1025,43 @@ void main() {
       }
     }, timeout: const Timeout(Duration(seconds: 60)));
   });
+
+  projectGroup(
+    sharedExtensionDir,
+    'project and its dependency share an extension',
+    () {
+      // the bug only shows when each project computes the extension's paths from scratch
+      final caches = [
+        p.join(exampleExtensionDir, 'build'),
+        p.join(exampleExtensionDir, '.jb-cache'),
+        p.join(sharedExtensionDir, 'app', 'build'),
+        p.join(sharedExtensionDir, 'app', '.jb-cache'),
+        p.join(sharedExtensionDir, 'sub', 'build'),
+        p.join(sharedExtensionDir, 'sub', '.jb-cache'),
+      ];
+
+      setUp(() async {
+        await deleteAll(dirs(caches, includeHidden: true));
+      });
+
+      tearDown(() async {
+        await deleteAll(dirs(caches, includeHidden: true));
+      });
+
+      test('compiles when the root project and its dependency use the same extension', () async {
+        // both projects compute the compilation path of the same extension
+        final jbResult = await runJb(
+          Directory(p.join(sharedExtensionDir, 'app')),
+          const ['compile', '--no-color'],
+        );
+        expectSuccess(jbResult);
+        expect(
+          [...jbResult.stdout, ...jbResult.stderr].join('\n'),
+          isNot(contains('Not expecting JBuild module output')),
+        );
+      }, timeout: const Timeout(Duration(seconds: 120)));
+    },
+  );
 
   projectGroup(runEnvProjectDir, 'Run with Env Var project', () {
     test('can run Java class that uses the environment', () async {

@@ -70,6 +70,16 @@ final class ComputeCompilationPath extends CompilationPathMessage
   ComputeCompilationPath(super.artifactId, super.libsDir, this.outputFile);
 }
 
+/// Discards the JBuild output and the compilation path computed so far for the
+/// libs, so that they can be computed again.
+///
+/// The same libs may be computed more than once in a build, e.g. when a local
+/// extension is used by both a project and one of its dependencies, and each
+/// computation must start from an empty state.
+final class ForgetCompilationPath extends CompilationPathMessage {
+  ForgetCompilationPath(super.artifactId, super.libsDir);
+}
+
 /// Creates the actor that will consume the output of JBuild's command to
 /// obtain the project's compilation path.
 Actor<CompilationPathMessage, CompilationPath?> createCompilationPathActor(
@@ -152,6 +162,8 @@ Future<void> computeLibsCompilationPath(
   Sendable<CompilationPathMessage, CompilationPath?> compPath,
   String outputFile,
 ) async {
+  // the libs may have changed since they were last computed in this build
+  await compPath.send(ForgetCompilationPath(artifactId, p.absolute(libsDir)));
   final directory = Directory(libsDir);
   if (!await directory.exists()) {
     return await _writeEmpty(artifactId, libsDir, outputFile);
@@ -228,7 +240,19 @@ class _CompilePathsHandler
       JBuildModuleOutputLine(key: var k, line: var l) => _addLine(k, l),
       ReturnCompilationPath() => _returnCompilationPath(message),
       ComputeCompilationPath() => _computeCompilationPath(message),
+      ForgetCompilationPath() => _forgetCompilationPath(message),
     };
+  }
+
+  CompilationPath? _forgetCompilationPath(CompilationPathMessage message) {
+    var key = message.key;
+    // on Windows, the path needs to be case-insensitive
+    if (_isWindows) {
+      key = key.toLowerCase();
+    }
+    logger.fine(() => 'Forgetting CompilationPath state for [$key]');
+    _stateByKey.remove(key);
+    return null;
   }
 
   CompilationPath? _addLine(String key, String line) {

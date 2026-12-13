@@ -1,0 +1,23 @@
+group: tests
+module: shared-extension-app
+version: '1.0'
+name: Shared extension app
+
+source-dirs: [ src ]
+resource-dirs: [ resources ]
+compile-libs-dir: build/comp
+runtime-libs-dir: build/runtime
+output-dir: build/out
+javac-args: ["--release", "11"]
+
+# the same extension is also used by the sub-project
+extension-projects:
+  - ../../example-extension
+
+dependencies:
+  tests:shared-extension-sub:1.0:
+    path: ../sub
+
+# extension tasks
+"copyFile#my-extension":
+  extensions: ["*.txt"]
