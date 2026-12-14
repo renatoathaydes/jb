@@ -11,4 +11,7 @@ test/test-projects/test-repo/
 out/
 build/
 
+# gh-pages worktree used to publish the website (see deploy-website.sh)
+website/target/
+
 *.jar
