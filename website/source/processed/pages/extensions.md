@@ -2,6 +2,9 @@
 {{ include /processed/fragments/_header.html }}\
 {{ define path basePath + "/pages/extensions.html" }}
 {{ define order 20 }}
+{{ component /processed/fragments/_main.html }}
+<div class="space-up"></div>
+
 # {{ eval name }}
 
 A `jb` extension is a Java project that depends on the `com.athaydes.jbuild:jbuild-api` dependency and provides tasks and

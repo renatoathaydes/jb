@@ -2,6 +2,9 @@
 {{ include /processed/fragments/_header.html }}\
 {{ define path basePath + "/pages/publish.html" }}
 {{ define order 35 }}
+{{ component /processed/fragments/_main.html }}
+<div class="space-up"></div>
+
 # {{ eval name }}
 
 Once you've written an artifact, you can publish it to a custom location, or to Maven Central.
