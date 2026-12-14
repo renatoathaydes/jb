@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Tasks</title>
+    <meta name="description" content="Jb Documentation">
+    <meta name="author" content="Renato Athaydes">
+    <link rel="icon" type="image/icon" href="/jb/jb-22-12-2024.ico">
+    <link rel="stylesheet" href="/jb/styles/style.css">
+</head>
+<body>
+<nav class="site-nav">
+    <div class="site-nav-inner">
+        <a class="site-nav-brand" href="/jb/index.html">jb Documentation</a>
+        <ul class="site-nav-links">
+            
+            <li><a href="/jb/pages/get-started.html" class="">Getting Started</a></li>
+            
+            <li><a href="/jb/pages/jb-tasks.html" class="selected-nav">Tasks</a></li>
+            
+            <li><a href="/jb/pages/config.html" class="">Configuration</a></li>
+            
+            <li><a href="/jb/pages/extensions.html" class="">Extensions</a></li>
+            
+            <li><a href="/jb/pages/dependency-management.html" class="">Dependency Management</a></li>
+            
+            <li><a href="/jb/pages/publish.html" class="">Publishing</a></li>
+            
+            <li><a href="/jb/pages/gui.html" class="">Desktop App</a></li>
+            
+        </ul>
+    </div>
+</nav>
+<main>
+<div class="space-up"></div>
+
+<h1>Tasks</h1>
+
+<h2>Overview</h2>
+
+<p><code>jb</code> is, in essence, a task runner (provided by <a href="https://renatoathaydes.github.io/dartle-website/">dartle</a>)
+with built-in tasks designed to build Java-based projects. It also has an extension mechanism that allows
+users to write their own tasks in Java or other JVM languages.</p>
+
+<p>Every task has a <em>phase</em>. Phases are ordered as follows:</p>
+
+<ol>
+<li>Setup</li>
+<li>Deps</li>
+<li>Build</li>
+<li>Evaluate</li>
+<li>Publish</li>
+</ol>
+
+<p>Tasks within a phase can run in parallel, but phases run serially.</p>
+
+<blockquote>
+<p>Check the <a href="https://renatoathaydes.github.io/dartle-website/tasks.html">Dartle Tasks</a>
+documentation for more details about how tasks work in general.</p>
+</blockquote>
+
+<p>This page explains in detail what each built-in task does, how they do it. But first, a quick introduction
+to the tasks you&rsquo;re likely to use on a day-to-day basis.</p>
+
+<h2>Day-to-day tasks</h2>
+
+<p>The <a href="#compile"><code>compile</code></a> task is the <strong>default</strong> task, so to compile a <code>jb</code> project, you can simply run <code>jb</code>:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb         <span style="color:#8a93a5;font-style:italic"># compile the project</span>
+</span></span></code></pre>
+<p>Or, more explicitly:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb compile
+</span></span></code></pre>
+<p>You can easily check the project dependencies with the <a href="#dependencies"><code>dependencies</code></a> task:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb dependencies      <span style="color:#8a93a5;font-style:italic"># shows the project&#39;s dependency graph</span>
+</span></span></code></pre>
+<p>Notice that <code>jb</code> allows typing in only enough characters for the task name to become unambiguous, so
+to run the <code>dependencies</code> task, just typing the first few characters is enough:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb dep     <span style="color:#8a93a5;font-style:italic"># jb knows `dep` could only match `dependencies` so it runs that</span>
+</span></span></code></pre>
+<blockquote>
+<p>See <a href="/jb/pages/dependency-management.md">Dependency Management</a> for more information about
+visualizing and managing a project&rsquo;s dependencies.</p>
+</blockquote>
+
+<p>To see the fully resolved <code>jb</code> configuration, use <a href="#showJbConfiguration"><code>showJbConfiguration</code></a>:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb show
+</span></span></code></pre>
+<p>If a project contains tests, you can run them with the <a href="#test"><code>test</code></a> task:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb <span style="color:#ef8383">test</span>      <span style="color:#8a93a5;font-style:italic"># run project tests</span>
+</span></span></code></pre>
+<p>Because tests projects are, by convention, placed in a <code>tests</code> directory, you normally run tests as follows:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb -p tests <span style="color:#ef8383">test</span>
+</span></span></code></pre>
+<blockquote>
+<p>The <code>-p</code> option just sets the project directory, so you don&rsquo;t need to change into a specific project&rsquo;s root directory to run its tasks.</p>
+</blockquote>
+
+<p>For more help:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb --help       <span style="color:#8a93a5;font-style:italic"># shows usage</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>$ jb -s           <span style="color:#8a93a5;font-style:italic"># or --show-tasks</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>$ jb -l debug -s  <span style="color:#8a93a5;font-style:italic"># also enable debug logging (which shows task descriptions)</span>
+</span></span></code></pre>
+<h2>All Tasks</h2>
+
+<p><em>Setup Phase</em>:</p>
+
+<ul>
+<li><a href="#clean"><code>clean</code></a></li>
+<li><a href="#checkJavaVersion"><code>checkJavaVersion</code></a></li>
+<li><a href="#showJbConfiguration"><code>showJbConfiguration</code></a></li>
+<li><a href="#updateJBuild"><code>updateJBuild</code></a></li>
+</ul>
+
+<p><em>Deps Phase</em>:</p>
+
+<ul>
+<li><a href="#writeDependencies"><code>writeDependencies</code></a></li>
+<li><a href="#verifyDependencies"><code>verifyDependencies</code></a></li>
+<li><a href="#dependencies"><code>dependencies</code></a></li>
+<li><a href="#downloadDependenciesChecksums"><code>downloadDependenciesChecksums</code></a></li>
+</ul>
+
+<p><em>Build Phase</em>:</p>
+
+<ul>
+<li><a href="#createJavaCompilationPath"><code>createJavaCompilationPath</code></a></li>
+<li><a href="#createJavaRuntimePath"><code>createJavaRuntimePath</code></a></li>
+<li><a href="#installCompileDependencies"><code>installCompileDependencies</code></a></li>
+<li><a href="#installRuntimeDependencies"><code>installRuntimeDependencies</code></a></li>
+<li><a href="#installProcessorDependencies"><code>installProcessorDependencies</code></a></li>
+<li><a href="#installGroovydocsRuntime"><code>installGroovydocsRuntime</code></a></li>
+<li><a href="#compile"><code>compile</code></a></li>
+<li><a href="#downloadTestRunner"><code>downloadTestRunner</code></a></li>
+<li><a href="#publicationCompile"><code>publicationCompile</code></a></li>
+<li><a href="#requirements"><code>requirements</code></a></li>
+<li><a href="#createEclipseFiles"><code>createEclipseFiles</code></a></li>
+</ul>
+
+<p><em>Evaluate Phase</em>:</p>
+
+<ul>
+<li><a href="#test"><code>test</code></a></li>
+<li><a href="#runJavaMainClass"><code>runJavaMainClass</code></a></li>
+<li><a href="#jshell"><code>jshell</code></a></li>
+</ul>
+
+<p><em>Publish Phase</em>:</p>
+
+<ul>
+<li><a href="#generatePom"><code>generatePom</code></a></li>
+<li><a href="#publish"><code>publish</code></a></li>
+</ul>
+
+<h3>clean</h3>
+
+<div id="clean"></div>
+
+<p>Deletes the outputs of all other tasks.</p>
+
+<p>Phase: <code>Setup</code>
+Depends on: none</p>
+
+<p>This task is implemented by <code>Dartle</code>.</p>
+
+<h3>checkJavaVersion</h3>
+
+<div id="checkJavaVersion"></div>
+
+<p>Check if the Java executable has the same version as in the previous build.</p>
+
+<p>Phase: <code>Setup</code>
+Depends on: none</p>
+
+<h3>writeDependencies</h3>
+
+<div id="writeDependencies"></div>
+
+<p>Write resolved dependencies files.</p>
+
+<p>Phase: <code>Deps</code>
+Depends on: none</p>
+
+<p>This task reads the jb config to find the project&rsquo;s dependencies, then asks JBuild to resolve transitive dependencies.
+The result is written to a JSON file.</p>
+
+<p>It does that for each group of dependencies:</p>
+
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>JSON output</th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+<td>Main dependencies</td>
+<td><code>.jb-cache/dependencies.json</code></td>
+</tr>
+
+<tr>
+<td>Annotation processor dependencies</td>
+<td><code>.jb-cache/processor-dependencies.json</code></td>
+</tr>
+
+<tr>
+<td>Test runner dependencies</td>
+<td><code>.jb-cache/test-runner-dependencies.json</code></td>
+</tr>
+</tbody>
+</table>
+
+<blockquote>
+<p>All of the above files are always created, even if the project does not have main/processor/test dependencies.</p>
+</blockquote>
+
+<p>To figure out the test runner dependencies, this task tries to find out which Testing Framework is used by the project.</p>
+
+<p>If it finds a dependency on an artifact with group <code>org.junit.platform</code>, or the <code>org.spockframework:spock-core</code> artifact,
+it will use the following test runner artifact:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>org.junit.platform:junit-platform-console-standalone
+</span></span></code></pre>
+<p>The version used for the above artifact is the same as the version of the <code>org.junit.platform</code> artifact, or <code>LATEST</code> if the version
+was not found.</p>
+
+<p>An actor called <code>_DepsCacheHandler</code> is used to read/write the dependencies files and cache the dependencies in
+memory for subsequent tasks.</p>
+
+<h3>verifyDependencies</h3>
+
+<div id="verifyDependencies"></div>
+
+<p>Fails the build if dependency version conflicts are detected.</p>
+
+<p>Phase: <code>Deps</code>
+Depends on: <a href="#writeDependencies"><code>writeDependencies</code></a></p>
+
+<p>This task reads the dependencies files created by <code>writeDependencies</code> and checks if there&rsquo;s any version conflict between
+dependencies.
+The file should always exist, since this task depends on the task that writes it. If
+<code>writeDependencies</code> has run on the same build, the <code>_DepsCacheHandler</code> actor will already have the dependencies in memory,
+so it does not need to read the dependencies file. Otherwise (i.e. if the previous task had run in a previous build),
+the actor reads the dependencies file.</p>
+
+<h3>dependencies</h3>
+
+<div id="dependencies"></div>
+
+<p>Shows information about project dependencies.</p>
+
+<p>Phase: <code>Deps</code>
+Depends on: <a href="#writeDependencies"><code>writeDependencies</code></a></p>
+
+<p>The <code>_DepsCacheHandler</code> actor is used to get dependencies from memory (if <code>writeDependencies</code> has run in the same build)
+or parse the dependencies files.</p>
+
+<p>The <code>_JBuildDepsPrinter</code> class is used to print the dependency graph.</p>
+
+<h3>downloadDependenciesChecksums</h3>
+
+<div id="downloadDependenciesChecksums"></div>
+
+<p>Downloads dependencies checksums.</p>
+
+<p>Phase: <code>Deps</code>
+Depends on: <a href="#verifyDependencies"><code>verifyDependencies</code></a></p>
+
+<h3>createJavaCompilationPath</h3>
+
+<div id="createJavaCompilationPath"></div>
+
+<p>Computes the Java compile classpath and modulepath.</p>
+
+<p>Phase: <code>Build</code>
+Depends on: <a href="#installCompileDependencies"><code>installCompileDependencies</code></a></p>
+
+<p>This task looks at the jars in the <code>compile-libs</code> directory, which is created by the
+<a href="#installCompileDependencies">installCompileDependencies</a> task. It then asks JBuild to
+output information about each jar with the <code>module</code> command so <code>jb</code> will know everything
+it needs to know about the jar:</p>
+
+<ul>
+<li>whether it&rsquo;s a module, and if so, whether it&rsquo;s an automatic module, its name, requirements, etc.</li>
+<li>Java bytecode version (i.e. minimum required JVM runtime).</li>
+</ul>
+
+<p>The <code>_CompilePathsHandler</code> actor is used to keep all information about the compilation path.
+It writes the compilation path to the file <code>.jb-cache/compilation-path.json</code>.</p>
+
+<p>The compilation path is used by the <a href="#compile">compile</a> task later.</p>
+
+<h3>createJavaRuntimePath</h3>
+
+<div id="createJavaRuntimePath"></div>
+
+<p>Computes the Java runtime classpath and modulepath.</p>
+
+<p>Phase: <code>Build</code>
+Depends on: <a href="#installRuntimeDependencies"><code>installRuntimeDependencies</code></a></p>
+
+<p>This task is implemented exactly as <a href="#createJavaCompilationPath">createJavaCompilationPath</a>,
+but instead of looking at the <code>compile-libs</code>, it looks at the <code>runtime-libs</code>, and instead of writing to the file
+<code>.jb-cache/compilation-path.json</code>, it writes to file <code>.jb-cache/runtime-path.json</code>.</p>
+
+<p>The Java runtime path is used by the <a href="#runJavaMainClass">runJavaMainClass</a> task later.</p>
+
+<h3>installCompileDependencies</h3>
+
+<div id="installCompileDependencies"></div>
+
+<p>Install <code>compile</code> scoped dependencies.</p>
+
+<p>Phase: <code>Build</code>
+Depends on: <a href="#verifyDependencies"><code>verifyDependencies</code></a></p>
+
+<p>By default, dependencies are installed in the configured libs
+directory (given by <code>compile-libs-dir</code>) and also on Maven Local.
+This is done so that dependencies are globally cached on Maven Local as they are retrieved.
+Notice that if the dependency was found in Maven Local, JBuild is smart enough to not write back to it.</p>
+
+<blockquote>
+<p>To disable Maven Local, set the <code>JB_INSTALL_TO_MAVEN_LOCAL</code> env var to <code>false</code>.</p>
+</blockquote>
+
+<p>Information about non-local dependencies is obtained from the data created by <a href="#writeDependencies"><code>writeDependencies</code></a>,
+then JBuild is asked to install all dependencies on the libs directory.</p>
+
+<p>For local dependencies (i.e. those which define a <code>path</code>), their output is copied directly into the libs
+directory.</p>
+
+<h3>installRuntimeDependencies</h3>
+
+<div id="installRuntimeDependencies"></div>
+
+<p>Install <code>runtime</code> scoped dependencies.</p>
+
+<p>Phase: <code>Build</code>
+Depends on: <a href="#verifyDependencies"><code>verifyDependencies</code></a>, <a href="#compile"><code>compile</code></a></p>
+
+<p>This task is implemented exactly as <a href="#installCompileDependencies">installCompileDependencies</a>,
+except that all dependencies that are scoped for the runtime are installed, and the installation directory
+is given by <code>runtime-libs-dir</code>.</p>
+
+<h3>installProcessorDependencies</h3>
+
+<div id="installProcessorDependencies"></div>
+
+<p>Install the Java annotation processor dependencies.</p>
+
+<p>Phase: <code>Build</code>
+Depends on: <a href="#verifyDependencies"><code>verifyDependencies</code></a>, <a href="#compile"><code>compile</code></a></p>
+
+<p>This task is implemented exactly as <a href="#installCompileDependencies">installCompileDependencies</a>,
+except that dependencies come from the <code>processor-dependencies</code> configuration, not <code>dependencies</code>,
+all dependencies that are scoped for the runtime are installed, and the installation directory
+is <code>.jb-cache/processor-dependencies</code>.</p>
+
+<h3>installGroovydocsRuntime</h3>
+
+<div id="installGroovydocsRuntime"></div>
+
+<p>Install the Groovydocs runtime dependencies.</p>
+
+<p>Phase: <code>Build</code>
+Depends on: <a href="#verifyDependencies"><code>verifyDependencies</code></a>, <a href="#compile"><code>compile</code></a></p>
+
+<p>This task is implemented exactly as <a href="#installCompileDependencies">installCompileDependencies</a>,
+except that dependencies come from the <code>groovydocs-runtime-dependencies</code> configuration, not <code>dependencies</code>,
+all dependencies that are scoped for the runtime are installed, and the installation directory
+is <code>.jb-cache/groovydocs-runtime-dependencies</code>.</p>
+
+<p>The checksums of the installed jars are recorded in the <code>groovydocs-dependencies.sum</code> file, and the jars are
+verified against them, just like the project dependencies are verified against <code>dependencies.sum</code>.</p>
+
+<p>This task is executed automatically when publishing Groovy libraries, to generate the <code>groovydocs</code> jar.</p>
+
+<h3>compile</h3>
+
+<div id="compile"></div>
+
+<p>Compile Java source code.</p>
+
+<p>Phase: <code>Build</code>
+Depends on: <a href="#createJavaCompilationPath"><code>createJavaCompilationPath</code></a>, <a href="#installProcessorDependencies"><code>installProcessorDependencies</code></a></p>
+
+<p>While the main goal of this task is to compile source code, this task does a few other things as well.</p>
+
+<p>First of all, it computes all changes since the last build. To do that, it maintains a source file tree which contains
+interdependencies between the source files. That means that when a source file is changed, not only that source file will
+be re-compiled, but also all other files that depended on the modified file in the last build.</p>
+
+<blockquote>
+<p>The source tree is created by calling JBuild&rsquo;s <code>requirements</code> command after every build. That is why
+  in the next build, the source tree will be available.</p>
+</blockquote>
+
+<p>Once that&rsquo;s done, the compilation path generated by <a href="#createJavaCompilationPath">createJavaCompilationPath</a>
+is used to invoke the Java compiler via JBuild. See the <code>compileCommand</code> function for details.</p>
+
+<p>Finally, a new source tree is generated for the next build.</p>
+
+<h3>updateJBuild</h3>
+
+<div id="updateJBuild"></div>
+
+<p>Updates the JBuild jar used by jb.</p>
+
+<p>Phase: <code>Setup</code>
+Depends on: none</p>
+
+<h3>downloadTestRunner</h3>
+
+<div id="downloadTestRunner"></div>
+
+<p>Download a test runner. JBuild automatically detects <a href="https://junit.org/">JUnit</a>.</p>
+
+<p>Phase: <code>Build</code>
+Depends on: none</p>
+
+<p>This task reads the test dependencies file created by <a href="#writeDependencies">writeDependencies</a>,
+which contains the test runner to use for this project, if any, and then downloads
+the required artifacts to the directory <code>.jb-cache/test-runner</code>.</p>
+
+<p>The checksums of the downloaded jars are recorded in the <code>test-runner-dependencies.sum</code> file, and the jars are
+verified against them, just like the project dependencies are verified against <code>dependencies.sum</code>.</p>
+
+<p>This task also validates that the test configuration exists (hence, it should only run when this project has tests).</p>
+
+<h3>publicationCompile</h3>
+
+<div id="publicationCompile"></div>
+
+<p>Compile Java source code, javadocs (or groovydocs) and sources jar.</p>
+
+<p>Phase: <code>Build</code>
+Depends on: <a href="#compile"><code>compile</code></a>, <a href="#installProcessorDependencies"><code>installProcessorDependencies</code></a>, <a href="#installGroovydocsRuntime"><code>installGroovydocsRuntime</code></a></p>
+
+<h3>test</h3>
+
+<div id="test"></div>
+
+<p>Run tests. JBuild automatically detects the JUnit and Spock frameworks.</p>
+
+<p>Phase: <code>Evaluate</code>
+Depends on: <a href="#compile"><code>compile</code></a>, <a href="#downloadTestRunner"><code>downloadTestRunner</code></a>, <a href="#installRuntimeDependencies"><code>installRuntimeDependencies</code></a></p>
+
+<p>If a project does not depend on the JUnit or Spock APIs, this task fails as it cannot execute tests.
+Otherwise, it invokes the respective test runner to run the tests.</p>
+
+<h3>runJavaMainClass</h3>
+
+<div id="runJavaMainClass"></div>
+
+<p>Run the project&rsquo;s main class.</p>
+
+<p>Phase: <code>Evaluate</code>
+Depends on: <a href="#compile"><code>compile</code></a>, <a href="#createJavaRuntimePath"><code>createJavaRuntimePath</code></a></p>
+
+<p>Task arguments are passed to the Java class.</p>
+
+<p>This task fails unless a <code>main-class</code> setting has been configured.</p>
+
+<h3>jshell</h3>
+
+<div id="jshell"></div>
+
+<p>Start <code>jshell</code> with the project&rsquo;s runtime classpath loaded.</p>
+
+<p>Phase: <code>Evaluate</code>
+Depends on: <a href="#compile"><code>compile</code></a>, <a href="#installRuntimeDependencies"><code>installRuntimeDependencies</code></a></p>
+
+<p>This task allows quick experimentation with Java code in a REPL.
+<code>jb</code> will watch the project sources while the REPL is running, re-compiling as
+necessary.</p>
+
+<p>Use <code>/reset</code> to hot-reload the classpath into the REPL.</p>
+
+<p>Task arguments are passed to jshell.</p>
+
+<h3>showJbConfiguration</h3>
+
+<div id="showJbConfiguration"></div>
+
+<p>Shows the fully resolved jb configuration.</p>
+
+<p>Phase: <code>Setup</code>
+Depends on: none</p>
+
+<h3>requirements</h3>
+
+<div id="requirements"></div>
+
+<p>Shows information about project requirements.</p>
+
+<p>Phase: <code>Build</code>
+Depends on: <a href="#compile"><code>compile</code></a></p>
+
+<p>By default, this task shows the external Java classes required by the project. These are the
+classes provided by dependencies, not by the project&rsquo;s own source code.</p>
+
+<p>The <code>:-c</code> option can be used to show requirements, including internal ones, for each individual class in this project.</p>
+
+<h3>createEclipseFiles</h3>
+
+<div id="createEclipseFiles"></div>
+
+<p>Generate Eclipse IDE files for the project.</p>
+
+<p>Phase: <code>Build</code>
+Depends on: <a href="#installCompileDependencies"><code>installCompileDependencies</code></a></p>
+
+<p><strong>This task is experimental</strong>.</p>
+
+<h3>generatePom</h3>
+
+<div id="generatePom"></div>
+
+<p>Generate a Maven POM for publishing the project.</p>
+
+<p>Phase: <code>Publish</code>
+Depends on: <a href="#writeDependencies"><code>writeDependencies</code></a></p>
+
+<h3>publish</h3>
+
+<div id="publish"></div>
+
+<p>Publish project to a Maven repository (Maven local by default).</p>
+
+<p>Phase: <code>Publish</code>
+Depends on: <a href="#writeDependencies"><code>writeDependencies</code></a></p>
+
+<p>Files are signed, if enabled, using <code>gpg</code>.</p>
+
+<p>The following arguments may be provided:
+    - local dir or http(s) URL.
+    - <code>-m</code> for Maven Central.
+    - <code>--no-sign</code> to skip signing artifacts.</p>
+
+<p>Environment variables:
+    - <code>MAVEN_LOCAL_HOME</code> - location of the local Maven home.
+    - <code>SONATYPE_PORTAL_TOKEN_XML_FILE</code> - location of the Sonatype portal token XML file.
+    - <code>GPG_COMMAND</code> - which command to use to invoke <code>gpg</code>.</p>
+
+</main>

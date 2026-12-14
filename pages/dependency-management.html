@@ -2,15 +2,35 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title></title>
+    <title>Dependency Management</title>
     <meta name="description" content="Jb Documentation">
     <meta name="author" content="Renato Athaydes">
     <link rel="icon" type="image/icon" href="/jb/jb-22-12-2024.ico">
     <link rel="stylesheet" href="/jb/styles/style.css">
 </head>
-<body><nav><div class="center" style="display: flex; justify-content: space-around;">
-      <a href="/jb/index.html">jb Documentation</a>
-</div></nav>
+<body>
+<nav class="site-nav">
+    <div class="site-nav-inner">
+        <a class="site-nav-brand" href="/jb/index.html">jb Documentation</a>
+        <ul class="site-nav-links">
+            
+            <li><a href="/jb/pages/get-started.html" class="">Getting Started</a></li>
+            
+            <li><a href="/jb/pages/jb-tasks.html" class="">Tasks</a></li>
+            
+            <li><a href="/jb/pages/config.html" class="">Configuration</a></li>
+            
+            <li><a href="/jb/pages/extensions.html" class="">Extensions</a></li>
+            
+            <li><a href="/jb/pages/dependency-management.html" class="selected-nav">Dependency Management</a></li>
+            
+            <li><a href="/jb/pages/publish.html" class="">Publishing</a></li>
+            
+            <li><a href="/jb/pages/gui.html" class="">Desktop App</a></li>
+            
+        </ul>
+    </div>
+</nav>
 <main>
 <p><div class="space-up"></div></p>
 
@@ -30,15 +50,15 @@
 
 <ul>
 <li><code>path</code> - for a local dependency, the path to a jar or directory containing another <code>jb</code> project.</li>
-<li><code>transitive</code> - whether to include transitive dependencies of the artifact.</li>
 <li><code>scope</code> - one of <code>compile-only</code>, <code>runtime-only</code> or <code>all</code> (which is the default).</li>
+<li><code>exclusions</code> - a list of regular expressions matching transitive dependencies of the artifact to leave out. Each pattern must match the whole <code>group:artifact:version</code> coordinate of the transitive dependency.</li>
 </ul>
 
 <p>As an example of using dependency attributes, consider configuring <code>slf4j</code> and a logging provider, say <code>log4j</code>.</p>
 
 <p>The dependencies may look like this:</p>
 <pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#e06c75">dependencies</span>:
-</span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic"># SFL4J Logging API</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic"># SLF4J Logging API</span>
 </span></span><span style="display:flex;"><span>    <span style="color:#e06c75">org.slf4j:slf4j-api:2.0.16</span>:
 </span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic"># Use the Log4j2 Provider for SLF4J</span>
 </span></span><span style="display:flex;"><span>    <span style="color:#e06c75">org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0</span>:
@@ -46,55 +66,51 @@
 </span></span><span style="display:flex;"><span>    <span style="color:#e06c75">org.apache.logging.log4j:log4j-core:2.24.3</span>:
 </span></span><span style="display:flex;"><span>        <span style="color:#e06c75">scope</span>: <span style="color:#98c379">runtime-only</span>
 </span></span></code></pre>
-<p>Conflicts are not automatically resolved, but it&rsquo;s easy to find and fix one when it happens.</p>
+<p>Conflicts are not resolved automatically. <code>jb dep</code> lists them, and the build fails (in the <code>verifyDependencies</code> task) until they are fixed.</p>
 
 <h3>Resolving conflicts</h3>
 
-<p>With the example above, there&rsquo;s already a few dependency version conflicts, as you can see by running <code>jb dep</code>:</p>
+<p>With the example above, there are already two dependency version conflicts, as you can see by running <code>jb dep</code>:</p>
 
 <iframe src="/jb/jb-deps.html" style="width: 100%;height: 27em;"></iframe>
 
-<p>As you can see, <code>log4j2-core</code> (all modules are the latest versions as of writing) depends on <code>log4j2-api</code> version <code>2.24.3</code>,
-but the latest version of <code>log4j-slf4j2-impl</code> still depends on version <code>2.19.0</code>.</p>
+<p>As you can see, <code>log4j-core</code> 2.24.3 depends on <code>log4j-api</code> 2.24.3, but <code>log4j-slf4j2-impl</code> 2.19.0 depends on <code>log4j-api</code> 2.19.0.</p>
 
-<p>Similarly, while the project wants to use <code>slf4j-api</code> version <code>2.0.16</code>, <code>log4j-slf4j2-impl</code> requires that module with version <code>2.0.0</code>.</p>
+<p>Similarly, while the project wants to use <code>slf4j-api</code> 2.0.16, <code>log4j-slf4j2-impl</code> 2.19.0 requires that module with version 2.0.0.</p>
 
-<p>The problem is clearly that <code>log4j-slf4j2-impl</code> is not kept up-to-date. We can fix that in a couple of ways.</p>
+<p>The problem is clearly that <code>log4j-slf4j2-impl</code> is not kept up-to-date with the other <code>log4j</code> modules. We can fix that in a couple of ways.</p>
 
-<p>First, you can just make <code>log4j-slf4j2-impl</code> a non-transitive dependency:</p>
+<p>First, you can exclude all transitive dependencies of <code>log4j-slf4j2-impl</code>:</p>
 <pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#e06c75">dependencies</span>:
-</span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic"># SFL4J Logging API</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic"># SLF4J Logging API</span>
 </span></span><span style="display:flex;"><span>    <span style="color:#e06c75">org.slf4j:slf4j-api:2.0.16</span>:
 </span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic"># Use the Log4j2 Provider for SLF4J</span>
 </span></span><span style="display:flex;"><span>    <span style="color:#e06c75">org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0</span>:
 </span></span><span style="display:flex;"><span>        <span style="color:#e06c75">scope</span>: <span style="color:#98c379">runtime-only</span>
-</span></span><span style="display:flex;"><span>        <span style="color:#e06c75">transitive</span>: <span style="color:#b756ff;font-weight:bold">false</span> <span style="color:#8a93a5;font-style:italic"># &lt;&lt;-------</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#e06c75">exclusions</span>: [<span style="color:#63c381">&#34;.*&#34;</span>] <span style="color:#8a93a5;font-style:italic"># &lt;&lt;-------</span>
 </span></span><span style="display:flex;"><span>    <span style="color:#e06c75">org.apache.logging.log4j:log4j-core:2.24.3</span>:
 </span></span><span style="display:flex;"><span>        <span style="color:#e06c75">scope</span>: <span style="color:#98c379">runtime-only</span>
 </span></span></code></pre>
-<p>This works, and running <code>jb dep</code> again shows that there&rsquo;s no more conflicts:</p>
+<p>This works, and running <code>jb dep</code> again shows that there are no more conflicts:</p>
 
-<iframe src="/jb/jb-deps-fixed.html" style="width: 100%;height: 20em;"></iframe>
+<iframe src="/jb/jb-deps-fixed.html" style="width: 100%;height: 12em;"></iframe>
 
-<p>In this case, this may be the best approach. But there are cases where doing this would be less maintainable.
-On every update, you could run into problems if the non-transitive dependency added new dependencies (which may be a good thing
-as that would <em>alert</em> you that your project also has a new dependency).</p>
+<p>In this case, this may be the best approach. But there are cases where doing this would be less maintainable:
+all transitive dependencies are left out, including any new ones that a future version of <code>log4j-slf4j2-impl</code> may require.
+The project would then only find out about a missing library at runtime, when it&rsquo;s actually used.</p>
 
 <p>If that&rsquo;s not desirable, you can try to exclude the exact transitive dependencies that are problematic:</p>
 <pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#e06c75">dependencies</span>:
-</span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic"># SFL4J Logging API</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic"># SLF4J Logging API</span>
 </span></span><span style="display:flex;"><span>    <span style="color:#e06c75">org.slf4j:slf4j-api:2.0.16</span>:
 </span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic"># Use the Log4j2 Provider for SLF4J</span>
 </span></span><span style="display:flex;"><span>    <span style="color:#e06c75">org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0</span>:
 </span></span><span style="display:flex;"><span>        <span style="color:#e06c75">scope</span>: <span style="color:#98c379">runtime-only</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#e06c75">exclusions</span>: [<span style="color:#63c381">&#34;.*:log4j-api:.*&#34;</span>, <span style="color:#63c381">&#34;.*:slf4j-api:.*&#34;</span>] <span style="color:#8a93a5;font-style:italic"># &lt;&lt;------</span>
 </span></span><span style="display:flex;"><span>    <span style="color:#e06c75">org.apache.logging.log4j:log4j-core:2.24.3</span>:
 </span></span><span style="display:flex;"><span>        <span style="color:#e06c75">scope</span>: <span style="color:#98c379">runtime-only</span>
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#e06c75">dependency-exclusion-patterns</span>:
-</span></span><span style="display:flex;"><span>  - <span style="color:#98c379">.*:log4j-api:2.19.0</span>
-</span></span><span style="display:flex;"><span>  - <span style="color:#98c379">.*:slf4j-api:2.0.0</span>
 </span></span></code></pre>
-<p>This has the same effect as before. The downside is that you need to re-calculate the exclusion patterns every time you update
+<p>This also removes the conflicts. The downside is that you need to re-calculate the exclusion patterns every time you update
 your dependencies. However, doing so as shown above shouldn&rsquo;t take more than a few minutes.</p>
 
 <h2>Annotation Processor dependencies</h2>
@@ -121,8 +137,8 @@ But <code>jb</code> also supports depending on a local jar or on another <code>j
 <p>This is very common, for example, in test projects, which depend on the <em>main project</em>.</p>
 
 <blockquote>
-<p>Notice that if the <code>path</code> points to a directory, the directory is expected to be a <code>jb</code> project.
-If it&rsquo;s a file, then it&rsquo;s assumed to be a jar.</p>
+<p>Notice that if the <code>path</code> ends with <code>.jar</code>, it&rsquo;s treated as a jar. Otherwise, it must point to a <code>jb</code> project directory
+(or to its configuration file).</p>
 </blockquote>
 
 <p>See the <a href="https://github.com/renatoathaydes/jbuild/blob/master/src/test/jbuild.yaml">JBuild unit test config</a> itself for a good example.</p>

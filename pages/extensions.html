@@ -2,18 +2,113 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title></title>
+    <title>Extensions</title>
     <meta name="description" content="Jb Documentation">
     <meta name="author" content="Renato Athaydes">
     <link rel="icon" type="image/icon" href="/jb/jb-22-12-2024.ico">
     <link rel="stylesheet" href="/jb/styles/style.css">
 </head>
-<body><nav><div class="center" style="display: flex; justify-content: space-around;">
-      <a href="/jb/index.html">jb Documentation</a>
-</div></nav>
-<h1>Extending jb</h1>
+<body>
+<nav class="site-nav">
+    <div class="site-nav-inner">
+        <a class="site-nav-brand" href="/jb/index.html">jb Documentation</a>
+        <ul class="site-nav-links">
+            
+            <li><a href="/jb/pages/get-started.html" class="">Getting Started</a></li>
+            
+            <li><a href="/jb/pages/jb-tasks.html" class="">Tasks</a></li>
+            
+            <li><a href="/jb/pages/config.html" class="">Configuration</a></li>
+            
+            <li><a href="/jb/pages/extensions.html" class="selected-nav">Extensions</a></li>
+            
+            <li><a href="/jb/pages/dependency-management.html" class="">Dependency Management</a></li>
+            
+            <li><a href="/jb/pages/publish.html" class="">Publishing</a></li>
+            
+            <li><a href="/jb/pages/gui.html" class="">Desktop App</a></li>
+            
+        </ul>
+    </div>
+</nav>
+<h1>Extensions</h1>
 
-<p>TODO</p>
+<p>A <code>jb</code> extension is a Java project that depends on the <code>com.athaydes.jbuild:jbuild-api</code> dependency and provides tasks and
+configuration to <code>jb</code>.</p>
+
+<blockquote>
+<p>See the <code>jbuild-api</code> Javadocs for details about the Java API: <a href="https://javadoc.io/doc/com.athaydes.jbuild/jbuild-api/latest/index.html">javadoc.io/doc/com.athaydes.jbuild/jbuild-api/</a>.</p>
+</blockquote>
+
+<p>Extensions can be either local <code>jb</code> projects or dependencies downloaded from a Maven repository.</p>
+
+<h2>Creating a jb extension</h2>
+
+<p>The easiest way to create a <code>jb</code> extension is to use <code>jb create</code>. It will ask what kind of project to create,
+and one of the options is a <code>jb</code> extension:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb create
+</span></span><span style="display:flex;"><span>Please enter a project group ID: foo
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>Enter the artifact ID of this project: bar
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>Enter the root package <span style="color:#c7bf54">[</span>foo.bar<span style="color:#c7bf54">]</span>: 
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>Would you like to create a <span style="color:#ef8383">test</span> module <span style="color:#c7bf54">[</span>Y/n<span style="color:#c7bf54">]</span>? n
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>Select a project type:
+</span></span><span style="display:flex;"><span>  1. basic project.
+</span></span><span style="display:flex;"><span>  2. jb extension.
+</span></span><span style="display:flex;"><span>Choose <span style="color:#c7bf54">[</span>1<span style="color:#c7bf54">]</span>: <span style="color:#d19a66">2</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>jb project created at /Users/me/jb-extension
+</span></span></code></pre>
+<p>The following example shows a task that will depend on the <code>test</code> task from <code>jb</code>:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#c678dd">package</span> <span style="color:#76a9f9">com.athaydes.jb_ext_open_test</span><span style="color:#c7bf54">;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#c678dd">import</span> <span style="color:#76a9f9">jbuild.api.JbTask</span><span style="color:#c7bf54">;</span>
+</span></span><span style="display:flex;"><span><span style="color:#c678dd">import</span> <span style="color:#76a9f9">jbuild.api.JbTaskInfo</span><span style="color:#c7bf54">;</span>
+</span></span><span style="display:flex;"><span><span style="color:#c678dd">import</span> <span style="color:#76a9f9">jbuild.api.TaskPhase</span><span style="color:#c7bf54">;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#c678dd">import</span> <span style="color:#76a9f9">java.io.IOException</span><span style="color:#c7bf54">;</span>
+</span></span><span style="display:flex;"><span><span style="color:#c678dd">import</span> <span style="color:#76a9f9">java.util.List</span><span style="color:#c7bf54">;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#e5c07b">@JbTaskInfo</span><span style="color:#c7bf54">(</span><span style="color:#c1abea">name</span> <span style="color:#c7bf54">=</span> <span style="color:#98c379">&#34;createHtmlReport&#34;</span><span style="color:#c7bf54">,</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#c1abea">description</span> <span style="color:#c7bf54">=</span> <span style="color:#98c379">&#34;Creates a HTML report.&#34;</span><span style="color:#c7bf54">,</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#c1abea">phase</span> <span style="color:#c7bf54">=</span> <span style="color:#e5c07b">@TaskPhase</span><span style="color:#c7bf54">(</span><span style="color:#c1abea">name</span> <span style="color:#c7bf54">=</span> <span style="color:#98c379">&#34;evaluate&#34;</span><span style="color:#c7bf54">,</span> <span style="color:#c1abea">index</span> <span style="color:#c7bf54">=</span> <span style="color:#c1abea">510</span><span style="color:#c7bf54">)</span><span style="color:#c7bf54">)</span>
+</span></span><span style="display:flex;"><span><span style="color:#c678dd">public</span> <span style="color:#c678dd">final</span> <span style="color:#c678dd">class</span> <span style="color:#76a9f9">CreateHtmlReportTask</span> <span style="color:#c678dd">implements</span> <span style="color:#c1abea">JbTask</span> <span style="color:#c7bf54">{</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#c678dd">private</span> <span style="color:#c678dd">static</span> <span style="color:#c678dd">final</span> <span style="color:#c1abea">List</span><span style="color:#c7bf54">&lt;</span><span style="color:#c1abea">String</span><span style="color:#c7bf54">&gt;</span> <span style="color:#c1abea">dependsOn</span> <span style="color:#c7bf54">=</span> <span style="color:#c1abea">List</span><span style="color:#c7bf54">.</span><span style="color:#b3d23c">of</span><span style="color:#c7bf54">(</span><span style="color:#98c379">&#34;test&#34;</span><span style="color:#c7bf54">)</span><span style="color:#c7bf54">;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#e5c07b">@Override</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#c678dd">public</span> <span style="color:#c1abea">List</span><span style="color:#c7bf54">&lt;</span><span style="color:#c1abea">String</span><span style="color:#c7bf54">&gt;</span> <span style="color:#00b1f7">dependsOn</span><span style="color:#c7bf54">(</span><span style="color:#c7bf54">)</span> <span style="color:#c7bf54">{</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#c678dd">return</span> <span style="color:#c1abea">dependsOn</span><span style="color:#c7bf54">;</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#c7bf54">}</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#e5c07b">@Override</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#c678dd">public</span> <span style="color:#ef8383">void</span> <span style="color:#00b1f7">run</span><span style="color:#c7bf54">(</span><span style="color:#c1abea">String</span><span style="color:#c7bf54">.</span><span style="color:#c7bf54">.</span><span style="color:#c7bf54">.</span> <span style="color:#c1abea">args</span><span style="color:#c7bf54">)</span> <span style="color:#c678dd">throws</span> <span style="color:#c1abea">IOException</span> <span style="color:#c7bf54">{</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#c1abea">System</span><span style="color:#c7bf54">.</span><span style="color:#b3d23c">out</span><span style="color:#c7bf54">.</span><span style="color:#b3d23c">println</span><span style="color:#c7bf54">(</span><span style="color:#98c379">&#34;Extension task running: &#34;</span> <span style="color:#c7bf54">+</span> <span style="color:#c1abea">getClass</span><span style="color:#c7bf54">(</span><span style="color:#c7bf54">)</span><span style="color:#c7bf54">.</span><span style="color:#b3d23c">getName</span><span style="color:#c7bf54">(</span><span style="color:#c7bf54">)</span><span style="color:#c7bf54">)</span><span style="color:#c7bf54">;</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#c7bf54">}</span>
+</span></span><span style="display:flex;"><span><span style="color:#c7bf54">}</span>
+</span></span></code></pre>
+<blockquote>
+<p>Notice that a <code>jb</code> extension needs to be compiled with <code>jb</code> itself for the necessary metadata
+to be automatically included in the jar.</p>
+</blockquote>
+
+<p>After writing the code you need for your extension to work, you can build it with <code>jb</code> and then
+test it locally with another project by declaring a reference to the extension as follows:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#e06c75">extension-projects</span>:
+</span></span><span style="display:flex;"><span>    - <span style="color:#63c381">&#34;./jb-extension&#34;</span>
+</span></span></code></pre>
+<p>If you want the extension to be usable from multiple projects, you should publish the extension in a
+Maven repository, and then you can declare it as follows:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#e06c75">extension-projects</span>:
+</span></span><span style="display:flex;"><span>    - <span style="color:#63c381">&#34;my-org:my-jb-extension:1.0.0&#34;</span>
+</span></span></code></pre>
+<blockquote>
+<p>See <a href="publish.html">Publish jb artifacts</a> for details on how to publish your extension.</p>
+</blockquote>
+
+<p>The coordinates, as with all dependencies, uses the syntax <code>&lt;group&gt;:&lt;module&gt;:&lt;version&gt;</code>.</p>
 <footer>
     <div>jb is a project by Renato Athaydes.</div>
     <div>Source code on <a href="https://github.com/renatoathaydes/jb">GitHub</a></div>

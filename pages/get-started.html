@@ -2,19 +2,39 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title></title>
+    <title>Getting Started</title>
     <meta name="description" content="Jb Documentation">
     <meta name="author" content="Renato Athaydes">
     <link rel="icon" type="image/icon" href="/jb/jb-22-12-2024.ico">
     <link rel="stylesheet" href="/jb/styles/style.css">
 </head>
-<body><nav><div class="center" style="display: flex; justify-content: space-around;">
-      <a href="/jb/index.html">jb Documentation</a>
-</div></nav>
+<body>
+<nav class="site-nav">
+    <div class="site-nav-inner">
+        <a class="site-nav-brand" href="/jb/index.html">jb Documentation</a>
+        <ul class="site-nav-links">
+            
+            <li><a href="/jb/pages/get-started.html" class="selected-nav">Getting Started</a></li>
+            
+            <li><a href="/jb/pages/jb-tasks.html" class="">Tasks</a></li>
+            
+            <li><a href="/jb/pages/config.html" class="">Configuration</a></li>
+            
+            <li><a href="/jb/pages/extensions.html" class="">Extensions</a></li>
+            
+            <li><a href="/jb/pages/dependency-management.html" class="">Dependency Management</a></li>
+            
+            <li><a href="/jb/pages/publish.html" class="">Publishing</a></li>
+            
+            <li><a href="/jb/pages/gui.html" class="">Desktop App</a></li>
+            
+        </ul>
+    </div>
+</nav>
 <main>
 <div class="space-up"></div>
 
-<h2>Getting Started</h2>
+<h1>Getting Started</h1>
 
 <p>To get started with <code>jb</code>, download the correct binary for your platform from <a href="https://github.com/renatoathaydes/jb/releasesx">GitHub Releases</a>.</p>
 
@@ -46,11 +66,13 @@ You can also easily build <code>jb</code> on any platform, check <a href="https:
 
 <p>Also notice that <code>test/</code> is a <code>jb</code> project (because it has a <code>jbuild.yaml</code> file in it)!
 Unlike Maven or Gradle, <code>jb</code> does not have the notion of multiple <em>groups of source code</em> (<code>sourceSets</code> in Gradle).
-<code>jb</code> knows a project is a test project because it depends on one of the supported testing frameworks (currently JUnit).</p>
+<code>jb</code> knows a project is a test project because it depends on one of the supported testing frameworks
+(currently <a href="https://docs.junit.org/">JUnit</a> and <a href="https://spockframework.org/">Spock</a>).</p>
 
 <p>The <code>jbuild.yaml</code> file at the root looks like this:</p>
 <pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#e06c75">group</span>: <span style="color:#98c379">com.athaydes</span>
 </span></span><span style="display:flex;"><span><span style="color:#e06c75">module</span>: <span style="color:#98c379">example</span>
+</span></span><span style="display:flex;"><span><span style="color:#e06c75">name</span>: <span style="color:#98c379">Example Module</span>
 </span></span><span style="display:flex;"><span><span style="color:#e06c75">version</span>: <span style="color:#98c379">&#39;0.0.0&#39;</span>
 </span></span><span style="display:flex;"><span>
 </span></span><span style="display:flex;"><span><span style="color:#8a93a5;font-style:italic"># default is src</span>
@@ -78,14 +100,15 @@ Unlike Maven or Gradle, <code>jb</code> does not have the notion of multiple <em
 </span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic"># Examples:</span>
 </span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic">#   org.slf4j:slf4j-api:2.0.16:</span>
 </span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic">#   com.google.guava:guava:33.4.0-jre:</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic">#     transitive: false</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic">#     scope: compile</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic">#     scope: compile-only</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#8a93a5;font-style:italic">#     exclusions: [&#34;.*:failureaccess:.*&#34;]</span>
 </span></span><span style="display:flex;"><span>    {}
 </span></span></code></pre>
 <p>This file has lots of comments to make it easy to understand the basic configuration model.
 You can remove most of its contents as it is mostly using defaults, and you&rsquo;ll end up with something as simple as this:</p>
 <pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#e06c75">group</span>: <span style="color:#98c379">com.athaydes</span>
 </span></span><span style="display:flex;"><span><span style="color:#e06c75">module</span>: <span style="color:#98c379">example</span>
+</span></span><span style="display:flex;"><span><span style="color:#e06c75">name</span>: <span style="color:#98c379">Example Module</span>
 </span></span><span style="display:flex;"><span><span style="color:#e06c75">version</span>: <span style="color:#98c379">&#39;0.0.0&#39;</span>
 </span></span><span style="display:flex;"><span><span style="color:#e06c75">output-jar</span>: <span style="color:#98c379">build/example.jar</span>
 </span></span><span style="display:flex;"><span><span style="color:#e06c75">main-class</span>: <span style="color:#98c379">com.athaydes.example.Main</span>
@@ -134,15 +157,23 @@ If you modified a source file and then ran <code>jb run</code> again, the projec
 
 
 
-<li><a href="/jb/pages/config.html">Configuring jb</a></li>
+<li><a href="/jb/pages/jb-tasks.html">Tasks</a></li>
 
 
 
-<li><a href="/jb/pages/extensions.html">Extending jb</a></li>
+<li><a href="/jb/pages/config.html">Configuration</a></li>
+
+
+
+<li><a href="/jb/pages/extensions.html">Extensions</a></li>
 
 
 
 <li><a href="/jb/pages/dependency-management.html">Dependency Management</a></li>
+
+
+
+<li><a href="/jb/pages/publish.html">Publishing</a></li>
 
 
 

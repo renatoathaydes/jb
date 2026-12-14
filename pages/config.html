@@ -2,19 +2,39 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title></title>
+    <title>Configuration</title>
     <meta name="description" content="Jb Documentation">
     <meta name="author" content="Renato Athaydes">
     <link rel="icon" type="image/icon" href="/jb/jb-22-12-2024.ico">
     <link rel="stylesheet" href="/jb/styles/style.css">
 </head>
-<body><nav><div class="center" style="display: flex; justify-content: space-around;">
-      <a href="/jb/index.html">jb Documentation</a>
-</div></nav>
+<body>
+<nav class="site-nav">
+    <div class="site-nav-inner">
+        <a class="site-nav-brand" href="/jb/index.html">jb Documentation</a>
+        <ul class="site-nav-links">
+            
+            <li><a href="/jb/pages/get-started.html" class="">Getting Started</a></li>
+            
+            <li><a href="/jb/pages/jb-tasks.html" class="">Tasks</a></li>
+            
+            <li><a href="/jb/pages/config.html" class="selected-nav">Configuration</a></li>
+            
+            <li><a href="/jb/pages/extensions.html" class="">Extensions</a></li>
+            
+            <li><a href="/jb/pages/dependency-management.html" class="">Dependency Management</a></li>
+            
+            <li><a href="/jb/pages/publish.html" class="">Publishing</a></li>
+            
+            <li><a href="/jb/pages/gui.html" class="">Desktop App</a></li>
+            
+        </ul>
+    </div>
+</nav>
 <main>
 <div class="space-up"></div>
 
-<h1>Configuring jb</h1>
+<h1>Configuration</h1>
 
 <h2>Table of Contents</h2>
 
@@ -111,7 +131,7 @@
 </span></span><span style="display:flex;"><span><span style="color:#8a93a5;font-style:italic"># Test reports output dir</span>
 </span></span><span style="display:flex;"><span><span style="color:#e06c75">test-reports-dir</span>: <span style="color:#63c381">&#34;build/test-reports&#34;</span>
 </span></span><span style="display:flex;"><span><span style="color:#8a93a5;font-style:italic"># jb extension project path (for custom tasks)</span>
-</span></span><span style="display:flex;"><span><span style="color:#e06c75">extension-project</span>: <span style="color:#b756ff;font-weight:bold">null</span>
+</span></span><span style="display:flex;"><span><span style="color:#e06c75">extension-projects</span>: []
 </span></span></code></pre>
 <p>The <a href="#reference">Configuration Reference</a> section below explains in more detail what each of these fields mean and how to use them.</p>
 
@@ -385,7 +405,6 @@ as necessary.</p>
 <p>Dependencies use the notation <code>&lt;group&gt;:&lt;module&gt;:&lt;version&gt;</code> and may have the following attributes:</p>
 
 <ul>
-<li><code>transitive</code>: <code>true</code> or <code>false</code> - whether to include transitive dependencies or only the single artifact.</li>
 <li><code>scope</code>: one of:
 
 <ul>
@@ -394,14 +413,15 @@ as necessary.</p>
 <li><code>runtime-only</code> - only include the dependency at runtime.</li>
 </ul></li>
 <li><code>path</code>: path to a local jar or another <code>jb</code> project. This is recommended only for local development.</li>
+<li><code>exclusions</code>: list of regular expressions matching transitive dependencies to leave out of the classpath. Each pattern must match the whole <code>group:artifact:version</code> coordinate of the transitive dependency.</li>
 </ul>
 
 <p>Example:</p>
 <pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#e06c75">dependencies</span>:
 </span></span><span style="display:flex;"><span>    <span style="color:#e06c75">org.slf4j:slf4j-api:2.0.16</span>:
 </span></span><span style="display:flex;"><span>    <span style="color:#e06c75">com.google.guava:guava:33.4.0-jre</span>:
-</span></span><span style="display:flex;"><span>        <span style="color:#e06c75">transitive</span>: <span style="color:#b756ff;font-weight:bold">false</span>
 </span></span><span style="display:flex;"><span>        <span style="color:#e06c75">scope</span>: <span style="color:#98c379">all</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#e06c75">exclusions</span>: [<span style="color:#63c381">&#34;.*:failureaccess:.*&#34;</span>]
 </span></span></code></pre>
 <p><a id="dependency-exclusion-patterns" href="#dependency-exclusion-patterns">dependency-exclusion-patterns</a></p>
 
@@ -449,17 +469,25 @@ as necessary.</p>
 
 <p>Example: <code>target/test-reports</code>.</p>
 
-<p><a id="extension-project" href="#extension-project">extension-project</a></p>
+<p><a id="extension-project" href="#extension-project"></a>
+<a id="extension-projects" href="#extension-projects">extension-projects</a></p>
 
-<p>The path to a jar containing a <code>jb</code> extension, or to a local directory containing a <code>jb</code> project which is a <code>jb</code> extension.</p>
+<p>Each extension project may refer to one of:</p>
 
-<p>See <a href="/jb/pages/extensions.html">Extending jb</a>.</p>
+<ul>
+<li>a path to a local jar or directory containing a <code>jb</code> extension.</li>
+<li>dependency coordinates of an artifact that is a <code>jb</code> extension.</li>
+</ul>
 
-<blockquote>
-<p>WARNING: this may be changed to become an array in the future.</p>
-</blockquote>
+<p><code>jb</code> expect paths to local files or directories to start with a <code>.</code>.</p>
 
-<p>Example: <code>jb-extensions/my-extension</code>.</p>
+<p>Paths Example: <code>[./my-extension, ../another-project/build/project.jar]</code></p>
+
+<p>Dependency coordinates must contain a <code>:</code>.</p>
+
+<p>Dependencies Example: <code>[&quot;com.athaydes.jb:jbuild-extension-example:1.0.0&quot;]</code></p>
+
+<p>See <a href="/jb/pages/extensions.html">Extensions</a>.</p>
 
 </main>
 <footer>

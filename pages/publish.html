@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Publishing</title>
+    <meta name="description" content="Jb Documentation">
+    <meta name="author" content="Renato Athaydes">
+    <link rel="icon" type="image/icon" href="/jb/jb-22-12-2024.ico">
+    <link rel="stylesheet" href="/jb/styles/style.css">
+</head>
+<body>
+<nav class="site-nav">
+    <div class="site-nav-inner">
+        <a class="site-nav-brand" href="/jb/index.html">jb Documentation</a>
+        <ul class="site-nav-links">
+            
+            <li><a href="/jb/pages/get-started.html" class="">Getting Started</a></li>
+            
+            <li><a href="/jb/pages/jb-tasks.html" class="">Tasks</a></li>
+            
+            <li><a href="/jb/pages/config.html" class="">Configuration</a></li>
+            
+            <li><a href="/jb/pages/extensions.html" class="">Extensions</a></li>
+            
+            <li><a href="/jb/pages/dependency-management.html" class="">Dependency Management</a></li>
+            
+            <li><a href="/jb/pages/publish.html" class="selected-nav">Publishing</a></li>
+            
+            <li><a href="/jb/pages/gui.html" class="">Desktop App</a></li>
+            
+        </ul>
+    </div>
+</nav>
+<h1>Publishing</h1>
+
+<p>Once you&rsquo;ve written an artifact, you can publish it to a custom location, or to Maven Central.</p>
+
+<h2>Publishing to a file system location or custom HTTP Maven Repository</h2>
+
+<p>To publish to a custom location, just run the <code>publish</code> task with the location as an argument:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb publish :path/to/maven/repository
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#8a93a5;font-style:italic"># if the location starts with &#39;http://&#39; or &#39;https://&#39;, a HTTP Client is used.</span>
+</span></span><span style="display:flex;"><span>$ jb publish https://acme.org/my-custom/repository
+</span></span></code></pre>
+<h2>Publishing to Maven Local</h2>
+
+<p>By default, <code>jb</code> publishes to Maven Local, so if you do not provide any options, the artifact
+is only published to your Maven Local location:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#8a93a5;font-style:italic"># Publishes to &#34;~/.m2/repository&#34;, or MAVEN_LOCAL_HOME if that is set.</span>
+</span></span><span style="display:flex;"><span>$ jb publish
+</span></span></code></pre>
+<blockquote>
+<p>If the <code>MAVEN_LOCAL_HOME</code> environment variable is set, the location it points to is used instead.</p>
+</blockquote>
+
+<h2>Publishing to Maven Central</h2>
+
+<p>If you want to publish to Sonatype&rsquo;s Maven Central Repository, use the <code>-m</code> flag:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb publish :-m
+</span></span></code></pre>
+<blockquote>
+<p>When using the <code>-m</code> option, you cannot use also a custom location.</p>
+</blockquote>
+
+<h2>Signing artifacts</h2>
+
+<p>Most repositories demand that you sign artifacts, so <code>jb</code> signs everything by default.</p>
+
+<p>If you want to skip signing, you can use <code>--no-sign</code>:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ jb publish :--no-sign :path/to/maven/repository
+</span></span></code></pre>
+<h2>Credentials</h2>
+
+<p>Since Sonatype generates an XML file with credentials when you generate a <a href="https://central.sonatype.org/publish/generate-portal-token/">Portal Token</a>, <code>jb</code>
+accepts credentials via an XML file with the format created by Sonatype.</p>
+
+<p>Example XML file with a Portal Token:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#e06c75">&lt;server</span><span style="color:#e06c75">&gt;</span>
+</span></span><span style="display:flex;"><span>	<span style="color:#e06c75">&lt;id</span><span style="color:#e06c75">&gt;</span>${server}<span style="color:#e06c75">&lt;/id&gt;</span>
+</span></span><span style="display:flex;"><span>	<span style="color:#e06c75">&lt;username</span><span style="color:#e06c75">&gt;</span>XXXXX<span style="color:#e06c75">&lt;/username&gt;</span>
+</span></span><span style="display:flex;"><span>	<span style="color:#e06c75">&lt;password</span><span style="color:#e06c75">&gt;</span>YYYYY<span style="color:#e06c75">&lt;/password&gt;</span>
+</span></span><span style="display:flex;"><span><span style="color:#e06c75">&lt;/server&gt;</span>
+</span></span></code></pre>
+<p>To let <code>jb</code> know you have a file with credentials, set the path to the file as follows:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span>$ <span style="color:#dcaeea">SONATYPE_PORTAL_TOKEN_XML_FILE</span><span style="color:#c7bf54">=</span>/path/to/sonatype-token.xml jb publish :-m
+</span></span></code></pre>
+<p>A Bearer Token is included in the request, as Sonatype expects:</p>
+<pre tabindex="0" style="color:#b0c4de;background-color:#282c34;"><code><span style="display:flex;"><span><span style="color:#f5a40d">Authorization:</span> <span style="color:#c1abea">Bearer</span> <span style="color:#c1abea">$</span><span style="color:#c7bf54">{</span><span style="color:#c1abea">base64Encode</span><span style="color:#c7bf54">(</span><span style="color:#63c381">&#34;$username:$password&#34;</span><span style="color:#c7bf54">)</span><span style="color:#c7bf54">}</span>
+</span></span></code></pre><footer>
+    <div>jb is a project by Renato Athaydes.</div>
+    <div>Source code on <a href="https://github.com/renatoathaydes/jb">GitHub</a></div>
+</footer>
+</body>
+</html>
